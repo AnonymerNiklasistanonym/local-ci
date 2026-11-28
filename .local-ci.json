@@ -18,7 +18,10 @@
         "jobs": [
           {
             "name": "format",
-            "commands": [["npm", "run", "format:check"]],
+            "commands": [
+              ["npm", "run", "format:check"],
+              ["sleep", "2"]
+            ],
             "labels": ["check"],
             "cwd": "."
           },
