@@ -24,6 +24,7 @@ export interface GenericViewProps {
   config: InternalConfig;
   interactive: boolean;
   fullscreen: boolean;
+  timestamps: boolean;
   logger: Logger;
 }
 

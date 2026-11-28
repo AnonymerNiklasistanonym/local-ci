@@ -1,4 +1,4 @@
-import { humanTime } from '../../utils/human.js';
+import { humanTimeDuration } from '../../utils/humanTimeDuration.js';
 import type { JobState } from '../../worker/states.js';
 
 export const createJobStateInfo = (jobState: JobState, logs: boolean = false) => {
@@ -9,9 +9,9 @@ export const createJobStateInfo = (jobState: JobState, logs: boolean = false) =>
     infos.push(`${jobState.exitCode}`);
   }
   if (jobState.timeWorkerMs) {
-    infos.push(logs ? 'Total time: ' : '' + humanTime(jobState.timeWorkerMs));
+    infos.push(logs ? 'Total time: ' : '' + humanTimeDuration(jobState.timeWorkerMs));
   } else if (logs && jobState.startTimeMs) {
-    infos.push(`Time until now: ${humanTime(performance.now() - jobState.startTimeMs)}`);
+    infos.push(`Time until now: ${humanTimeDuration(performance.now() - jobState.startTimeMs)}`);
   }
   return infos;
 };

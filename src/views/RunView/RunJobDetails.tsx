@@ -11,9 +11,10 @@ interface RunJobDetailsProps {
   /** The current height of the view in order to maximize the terminal scroll window inside it */
   heightView: number;
   activeJob: JobState;
+  showTimestamps?: boolean;
 }
 
-export const RunJobDetails = ({ activeJob, heightView }: RunJobDetailsProps) => {
+export const RunJobDetails = ({ activeJob, heightView, showTimestamps }: RunJobDetailsProps) => {
   const { rows } = useWindowSize();
   return (
     <Box flexDirection="column">
@@ -35,7 +36,7 @@ export const RunJobDetails = ({ activeJob, heightView }: RunJobDetailsProps) => 
           inProgress={activeJob.status === 'running'}
         >
           {activeJob.logs.map((log, i) => (
-            <RunJobLog key={i} log={log} />
+            <RunJobLog key={i} log={log} showTimestamps={showTimestamps} />
           ))}
         </TerminalWindow>
       )}

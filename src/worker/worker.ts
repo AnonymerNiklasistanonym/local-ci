@@ -4,6 +4,8 @@ import { spawn } from 'child_process';
 import { appendFileSync } from 'fs';
 import { parentPort, threadId, workerData } from 'worker_threads';
 
+import { stamp } from 'liepoch';
+
 import type { WorkerData } from './data.js';
 import type { WorkerLog, WorkerMessage } from './messages.js';
 
@@ -55,12 +57,12 @@ parentPort!.once('message', async (msgHost) => {
         file = command;
         args = [];
         shell = true;
-        logsCommand.push(['command', command]);
+        logsCommand.push([stamp(), 'command', command]);
       } else {
         // argv mode: already split, no shell
         [file, ...args] = command;
         shell = false;
-        logsCommand.push(['command', command.join(' ')]);
+        logsCommand.push([stamp(), 'command', command.join(' ')]);
       }
       send({
         indexCommand,
@@ -87,7 +89,7 @@ parentPort!.once('message', async (msgHost) => {
         });
 
         child.stdout.on('data', (d: Buffer) => {
-          logsCommand.push(['stdout', d.toString()]);
+          logsCommand.push([stamp(), 'stdout', d.toString()]);
           send({
             indexCommand,
             jobId,
@@ -96,7 +98,7 @@ parentPort!.once('message', async (msgHost) => {
           });
         });
         child.stderr.on('data', (d: Buffer) => {
-          logsCommand.push(['stderr', d.toString()]);
+          logsCommand.push([stamp(), 'stderr', d.toString()]);
           send({
             indexCommand,
             jobId,
@@ -113,6 +115,7 @@ parentPort!.once('message', async (msgHost) => {
             type: 'error',
           });
           logsCommand.push([
+            stamp(),
             'command:status',
             { error: err.message, timeMs: performance.now() - startedAtCommand },
           ] as WorkerLog);
@@ -129,7 +132,11 @@ parentPort!.once('message', async (msgHost) => {
         });
 
         child.on('close', (code) => {
-          logsCommand.push(['command:status', { exitCode: code ?? 0, timeMs: performance.now() - startedAtCommand }]);
+          logsCommand.push([
+            stamp(),
+            'command:status',
+            { exitCode: code ?? 0, timeMs: performance.now() - startedAtCommand },
+          ]);
           send({
             code: code ?? 0,
             indexCommand,

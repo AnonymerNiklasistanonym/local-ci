@@ -1,7 +1,9 @@
+type WorkerLogTimestamp = string | undefined;
+
 /** The data structure for logs from the worker */
 export type WorkerLog =
-  | ['stdout' | 'stderr' | 'command', string]
-  | ['command:status', { exitCode?: number; error?: string; timeMs: number }];
+  | [WorkerLogTimestamp, 'stdout' | 'stderr' | 'command', string]
+  | [WorkerLogTimestamp, 'command:status', { exitCode?: number; error?: string; timeMs: number }];
 
 /** Messages sent from Worker to main thread */
 export type WorkerMessage =

@@ -113,14 +113,16 @@ export function useJobs({ stages, logger }: UseJobsProps) {
                   logger.debug({ jobId: job.id, msg });
                   return {
                     ...prevJob,
-                    logs: [...prevJob.logs, [msg.type, msg.text]],
+                    // TODO Add timestamp
+                    logs: [...prevJob.logs, [undefined, msg.type, msg.text]],
                   };
                 }
                 if (msg.type === 'command:status') {
                   logger.debug({ jobId: job.id, msg });
                   return {
                     ...prevJob,
-                    logs: [...prevJob.logs, [msg.type, msg.data]],
+                    // TODO Add timestamp
+                    logs: [...prevJob.logs, [undefined, msg.type, msg.data]],
                   };
                 }
                 if (msg.type === 'done:command') {

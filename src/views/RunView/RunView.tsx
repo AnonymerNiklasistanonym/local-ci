@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 
 import type { GenericViewProps } from '../../App.js';
 import type { CommandReturnValue } from '../../cli/program.js';
-import { humanTime } from '../../utils/human.js';
+import { humanTimeDuration } from '../../utils/humanTimeDuration.js';
+import { HUMAN_TIMESTAMP_LENGTH, humanTimestamp } from '../../utils/humanTimestamp.js';
 import type { JobState } from '../../worker/states.js';
 import { ManualExit } from '../components/ManualExit.js';
 import { statusColor } from '../constants/status.js';
@@ -22,33 +23,43 @@ interface RunViewProps extends GenericViewProps {
   renderAsString?: boolean;
 }
 
-const copyLogs = (jobStage: JobState, stripAnsiSymbols: boolean = true) => {
+const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true) => {
   clipboardy.writeSync(
     [
       `${createJobStateDisplayName(jobStage)} [${createJobStateInfo(jobStage, true).join(', ')}]`,
-      ...jobStage.logs.map(([type, message]) => {
+      ...jobStage.logs.map(([timestamp, type, message]) => {
+        const timestampString = showTimestamps
+          ? timestamp
+            ? `[${humanTimestamp(timestamp)}] `
+            : ' '.repeat(HUMAN_TIMESTAMP_LENGTH + 1)
+          : '';
         switch (type) {
           case 'command':
-            return `$ ${message}`;
+            return `${timestampString}$ ${message}`;
           case 'command:status':
-            return `[${[message.error && `ERROR(${message.error})`, message.exitCode, humanTime(message.timeMs)]
+            return `${timestampString}[${[
+              message.error && `ERROR(${message.error})`,
+              message.exitCode,
+              humanTimeDuration(message.timeMs),
+            ]
               .filter((a): a is string => Boolean(a))
               .join(', ')}]`;
           default:
             const updatedMessage = stripAnsiSymbols ? stripVTControlCharacters(message) : message;
-            return updatedMessage.trimEnd();
+            return `${timestampString}${updatedMessage.trimEnd()}`;
         }
       }),
     ].join('\n'),
   );
 };
 
-export function RunView({ config, logger, interactive, fullscreen }: RunViewProps) {
+export function RunView({ config, fullscreen, interactive, logger, timestamps }: RunViewProps) {
   const { columns } = useWindowSize();
   const { done, stages, jobs, reset } = useJobs({ logger, stages: config.pipeline.stages });
   const { exit } = useApp();
 
   const [activeJobTracker, setActiveJobTracker] = useState<{ id: string } | undefined>(undefined);
+  const [showTimestamps, setShowTimestamps] = useState(timestamps);
 
   const showProgressBar = !done;
   const showInstructions = interactive || !done;
@@ -58,11 +69,12 @@ export function RunView({ config, logger, interactive, fullscreen }: RunViewProp
   const instructions = [
     '← → switch job',
     activeJob && '↑ ↓ scroll',
+    done && 'e exit',
     activeJob && 'l copy logs',
     activeJob && 'q quit',
     interactive && 'r repeat',
     !done && 's skip',
-    done && 'e exit',
+    activeJob && 't timestamps',
   ]
     .filter((a): a is string => Boolean(a))
     .join(' | ');
@@ -153,7 +165,12 @@ export function RunView({ config, logger, interactive, fullscreen }: RunViewProp
     // Press l to copy the current logs
     if (input.toLowerCase() === 'l' && activeJob) {
       logger.debug(`User pressed ${input} to copy logs`);
-      copyLogs(activeJob, input === 'l');
+      copyLogs(activeJob, showTimestamps, input === 'l');
+    }
+    // Press e to exit the interactive mode
+    if (input === 't') {
+      logger.debug(`User pressed ${input} to toggle timestamps`);
+      setShowTimestamps((prev) => !prev);
     }
     // Press e to exit the interactive mode
     if (input === 'e' && done) {
@@ -219,6 +236,7 @@ export function RunView({ config, logger, interactive, fullscreen }: RunViewProp
           activeJob={activeJob}
           // Remove one line because some terminals like to show the current command on top
           heightView={stages.length + (showInstructions ? 2 : 0) + (showProgressBar ? 1 : 0) + 2}
+          showTimestamps={showTimestamps}
         />
       )}
     </Box>

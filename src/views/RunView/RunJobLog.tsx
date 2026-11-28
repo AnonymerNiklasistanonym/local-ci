@@ -1,24 +1,41 @@
-import { Text } from 'ink';
+import { Box, Text } from 'ink';
 
-import { humanTime } from '../../utils/human.js';
+import { humanTimeDuration } from '../../utils/humanTimeDuration.js';
+import { HUMAN_TIMESTAMP_LENGTH, humanTimestamp } from '../../utils/humanTimestamp.js';
 import type { WorkerLog } from '../../worker/messages.js';
 
 interface RunJobLogProps {
   log: WorkerLog;
+  showTimestamps?: boolean;
 }
 
-export const RunJobLog = ({ log: [type, message] }: RunJobLogProps) => {
-  return type === 'command' ? (
-    <Text color="gray" bold>
-      $ {message}
-    </Text>
-  ) : type === 'command:status' ? (
+export const RunJobLog = ({ log: [timestamp, type, message], showTimestamps }: RunJobLogProps) => {
+  const timestampPrefix = showTimestamps ? (
     <Text color="gray" dimColor>
-      {`[${[message.error && `ERROR(${message.error})`, message.exitCode, humanTime(message.timeMs)]
-        .filter((a): a is string => Boolean(a))
-        .join(', ')}]`}
+      {timestamp ? humanTimestamp(timestamp) : ' '.repeat(HUMAN_TIMESTAMP_LENGTH)}{' '}
     </Text>
+  ) : null;
+
+  return type === 'command' ? (
+    <Box>
+      {timestampPrefix}
+      <Text color="gray" bold>
+        $ {message}
+      </Text>
+    </Box>
+  ) : type === 'command:status' ? (
+    <Box>
+      {timestampPrefix}
+      <Text color="gray" dimColor>
+        {`[${[message.error && `ERROR(${message.error})`, message.exitCode, humanTimeDuration(message.timeMs)]
+          .filter((a): a is string => Boolean(a))
+          .join(', ')}]`}
+      </Text>
+    </Box>
   ) : (
-    <Text color={type === 'stderr' ? 'yellow' : undefined}>{message.trimEnd()}</Text>
+    <Box>
+      {timestampPrefix}
+      <Text color={type === 'stderr' ? 'yellow' : undefined}>{message.trimEnd()}</Text>
+    </Box>
   );
 };

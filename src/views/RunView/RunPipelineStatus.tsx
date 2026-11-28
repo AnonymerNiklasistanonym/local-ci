@@ -1,6 +1,6 @@
 import { Box, Text } from 'ink';
 
-import { humanTime } from '../../utils/human.js';
+import { humanTimeDuration } from '../../utils/humanTimeDuration.js';
 import type { JobState, StageState } from '../../worker/states.js';
 import { ElapsedTime } from '../components/ElapsedTime.js';
 import { statusColor } from '../constants/status.js';
@@ -31,7 +31,11 @@ export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatus
                 <Text color={statusColor[stage.status]} inverse={isActive}>
                   {' '}
                   (
-                  {stage.timeWorkerMs ? humanTime(stage.timeWorkerMs) : <ElapsedTime startTimeMs={stage.startTimeMs} />}
+                  {stage.timeWorkerMs ? (
+                    humanTimeDuration(stage.timeWorkerMs)
+                  ) : (
+                    <ElapsedTime startTimeMs={stage.startTimeMs} />
+                  )}
                   )
                 </Text>
               )}
@@ -61,7 +65,11 @@ export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatus
                       <Text color={statusColor[job.status]} inverse={isActive}>
                         {' '}
                         (
-                        {job.timeWorkerMs ? humanTime(job.timeWorkerMs) : <ElapsedTime startTimeMs={job.startTimeMs} />}
+                        {job.timeWorkerMs ? (
+                          humanTimeDuration(job.timeWorkerMs)
+                        ) : (
+                          <ElapsedTime startTimeMs={job.startTimeMs} />
+                        )}
                         )
                       </Text>
                     )}

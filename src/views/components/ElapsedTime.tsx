@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { humanTime } from '../../utils/human.js';
+import { humanTimeDuration } from '../../utils/humanTimeDuration.js';
 
 interface ElapsedTimeProps {
   /**
@@ -36,5 +36,5 @@ export const ElapsedTime = ({ startTimeMs }: ElapsedTimeProps) => {
     };
   }, [startTimeMs]);
 
-  return humanTime(elapsedTimeMs);
+  return humanTimeDuration(elapsedTimeMs);
 };

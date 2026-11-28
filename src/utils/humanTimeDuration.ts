@@ -1,4 +1,4 @@
-export const humanTime = (rawMs: number) => {
+export const humanTimeDuration = (rawMs: number) => {
   const ms = Math.floor(rawMs);
   const s = Math.floor(ms / 1000);
   const m = Math.floor(s / 60);

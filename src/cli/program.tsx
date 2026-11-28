@@ -27,6 +27,7 @@ export interface CommandOptionsFilter {
 export interface CommandOptions extends CommandOptionsFilter {
   config: string;
   interactive: boolean;
+  timestamps: boolean;
   verbose: boolean;
   fullscreen: boolean;
 }
@@ -41,9 +42,10 @@ export const command = new Command()
   .version(pkg.version)
   .description(pkg.description)
   .addArgument(new Argument('[mode]', 'what should be done').choices(MODES).default('run' satisfies Mode))
-  .option('-v, --verbose', 'show extra info', false)
-  .option('-i, --interactive', 'do not close the program if its done to inspect logs', false)
   .option('-f, --fullscreen', 'render in fullscreen (clears screen on exit)', false)
+  .option('-i, --interactive', 'do not close the program if its done to inspect logs', false)
+  .option('-t, --timestamps', 'show timestamps in logs', false)
+  .option('-v, --verbose', 'show extra info', false)
   .option('--config <path>', 'path to your local-ci config', `.${name}.json`)
   .option('--only <stages/labels...>', 'only run specific stages (test) or labels (:test) [allowlist]')
   .option('--skip <stages/labels...>', 'exclude specific stages (build) or labels (:test) [blocklist]')
