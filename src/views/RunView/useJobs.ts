@@ -1,14 +1,13 @@
-import { join } from 'path';
 import type { Worker } from 'worker_threads';
 
 import type { Logger } from 'pino';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { InternalJob, InternalStage } from '../../config/pipeline.js';
-import { name } from '../../constants/info.js';
-import { createWorker } from '../../worker/create.js';
-import type { WorkerMessage } from '../../worker/messages.js';
+import { createWorkerJob } from '../../worker/createJob.js';
 import type { JobState, StageState } from '../../worker/states.js';
+import { updateJobState } from '../../worker/states/updateJobState.js';
+import { updateStageState } from '../../worker/states/updateStageState.js';
 
 interface UseJobsProps {
   stages: InternalStage[];
@@ -28,29 +27,6 @@ export function useJobs({ stages, logger }: UseJobsProps) {
 
   useEffect(() => {
     const workers = workersRef.current;
-
-    // Create a wrapper function around starting a worker that can be awaited
-    const createWorkerJobWrapper = (job: InternalJob, onMessage: (msg: WorkerMessage) => void) =>
-      new Promise<{ code?: number; job: InternalJob }>((resolve, reject) => {
-        const logFile = join(process.cwd(), `${name}-worker-${job.id}.log`);
-        const worker = createWorker(
-          { commands: job.commands, jobId: job.id, logFile: logger.level === 'debug' ? logFile : undefined },
-          onMessage,
-          logger,
-        );
-        logger.debug({ job }, 'Create worker job');
-        workersRef.current.push(worker);
-        let code: number | undefined = undefined;
-        worker.on('error', (err) => reject(err));
-        worker.on('message', (msg: WorkerMessage) => {
-          if (msg.type === 'done') {
-            code = msg.code;
-          }
-        });
-        worker.on('exit', () => resolve({ code, job }));
-        // Trigger worker
-        worker.postMessage('trigger', []);
-      });
 
     (async () => {
       let pipelineStatus: 'success' | 'warning' | 'error' = 'success';
@@ -88,78 +64,16 @@ export function useJobs({ stages, logger }: UseJobsProps) {
         let indexJob = 0;
         for (const job of stage.jobs) {
           indexJob++;
-          const worker = createWorkerJobWrapper(job, (msg) => {
-            // Update jobs
-            setJobs((prev) =>
-              prev.map((prevJob) => {
-                if (prevJob.id !== msg.jobId) {
-                  // logger.warn(`Job with the ID ${msg.jobId} does not exist!`);
-                  // throw Error(`Job with the ID ${msg.jobId} does not exist!`);
-                  return prevJob;
-                }
-                if (prevJob.status !== 'running' && prevJob.status !== 'created' && msg.type !== 'exit') {
-                  logger.warn({ msg }, 'Tried to update a job that was not running any more');
-                  return prevJob;
-                }
-                if (msg.type === 'start') {
-                  logger.debug({ job, jobId: job.id, msg }, 'worker started');
-                  return { ...prevJob, progress: 0, status: 'running' };
-                }
-                if (msg.type === 'start:command') {
-                  logger.debug({ jobId: job.id, msg }, 'worker started with command');
-                  return { ...prevJob };
-                }
-                if (msg.type === 'command' || msg.type === 'stdout' || msg.type === 'stderr') {
-                  logger.debug({ jobId: job.id, msg });
-                  return {
-                    ...prevJob,
-                    // TODO Add timestamp
-                    logs: [...prevJob.logs, [undefined, msg.type, msg.text]],
-                  };
-                }
-                if (msg.type === 'command:status') {
-                  logger.debug({ jobId: job.id, msg });
-                  return {
-                    ...prevJob,
-                    // TODO Add timestamp
-                    logs: [...prevJob.logs, [undefined, msg.type, msg.data]],
-                  };
-                }
-                if (msg.type === 'done:command') {
-                  logger.debug({ exitCode: msg.code, jobId: job.id, msg }, 'worker done with command');
-                  return {
-                    ...prevJob,
-                    exitCode: msg.code,
-                    logs: msg.logs,
-                    progress: msg.progress,
-                    // Only update this one when the worker is 100% done
-                    //timeWorkerMs: msg.timeWorkerMs,
-                  };
-                }
-                if (msg.type === 'error') {
-                  logger.error({ jobId: job.id, msg }, 'worker encountered an error');
-                  // TODO Terminate on error
-                  return { ...prevJob };
-                }
-                if (msg.type === 'done') {
-                  logger.debug({ exitCode: msg.code, jobId: job.id, msg }, 'worker done with commands');
-                  // TODO Terminate on error
-                  return {
-                    ...prevJob,
-                    exitCode: msg.code,
-                    logs: msg.logs,
-                    progress: 100,
-                    status: msg.code === 0 ? 'success' : job.allowedToFail ? 'warning' : 'error',
-                    timeWorkerMs: msg.timeWorkerMs,
-                  };
-                }
-                if (msg.type === 'exit') {
-                  logger.debug({ exitCode: msg.code, jobId: job.id, msg }, 'worker process exited');
-                }
-                return prevJob;
-              }),
-            );
-          });
+          const worker = createWorkerJob(
+            job,
+            (msg) => {
+              setJobs((prev) => prev.map((prevJob) => updateJobState(prevJob, msg, job, logger)));
+            },
+            (createdWorker) => {
+              workersRef.current.push(createdWorker);
+            },
+            logger,
+          );
           stagePromises.push(worker);
         }
 
@@ -175,29 +89,7 @@ export function useJobs({ stages, logger }: UseJobsProps) {
             : failedJobsTotal.length === allowedToFailJobsTotal.length
               ? 'warning'
               : 'error';
-        setStages((prev) =>
-          prev.map((stageState) => {
-            if (stageState.id !== stage.id) {
-              return stageState;
-            }
-            const stageJobs = results.filter((a) => a.job.stageId === stageState.id);
-            const failedJobs = stageJobs.filter((a) => a.code !== 0);
-            const allowedToFailJobs = failedJobs.filter((a) => a.job.allowedToFail === true);
-            const status =
-              failedJobs.length === 0
-                ? 'success'
-                : failedJobs.length === allowedToFailJobs.length
-                  ? 'warning'
-                  : 'error';
-            return {
-              ...stageState,
-              progress: 100,
-              // TODO What if no success!
-              status,
-              timeWorkerMs: stageState.startTimeMs ? performance.now() - stageState.startTimeMs : undefined,
-            };
-          }),
-        );
+        setStages((prev) => prev.map((stageState) => updateStageState(stageState, results, stage, logger)));
         if (statusTotal === 'warning') {
           pipelineStatus = 'warning';
         }
