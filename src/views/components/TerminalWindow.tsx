@@ -67,7 +67,7 @@ export const TerminalWindow = ({
         )}
       </Box>
       {/* Separator */}
-      <Divider width={columns - 6} color={color} />
+      <Divider width={columns - 4} color={color} />
       {/* Content */}
       <Box flexDirection="column">
         <Scrollable height={height - 4} followTail>

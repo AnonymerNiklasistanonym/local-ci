@@ -60,6 +60,7 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
 
   const [activeJobTracker, setActiveJobTracker] = useState<{ id: string } | undefined>(undefined);
   const [showTimestamps, setShowTimestamps] = useState(timestamps);
+  const [terminalHeight, setTerminalHeight] = useState(0);
 
   const showProgressBar = !done;
   const showInstructions = interactive || !done;
@@ -75,6 +76,7 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
     interactive && 'r repeat',
     !done && 's skip',
     activeJob && 't timestamps',
+    activeJob && '+ - size',
   ]
     .filter((a): a is string => Boolean(a))
     .join(' | ');
@@ -162,17 +164,18 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
         exitCode,
       } satisfies CommandReturnValue);
     }
-    // Press l to copy the current logs
     if (input.toLowerCase() === 'l' && activeJob) {
-      logger.debug(`User pressed ${input} to copy logs`);
+      logger.debug(`User pressed ${input} to copy the current logs`);
       copyLogs(activeJob, showTimestamps, input === 'l');
     }
-    // Press e to exit the interactive mode
     if (input === 't') {
-      logger.debug(`User pressed ${input} to toggle timestamps`);
+      logger.debug(`User pressed ${input} to toggle timestamps in terminal`);
       setShowTimestamps((prev) => !prev);
     }
-    // Press e to exit the interactive mode
+    if (input === '+' || input === '-') {
+      logger.debug(`User pressed ${input} to change the terminal size`);
+      setTerminalHeight((prev) => prev + (input === '+' ? 1 : -1));
+    }
     if (input === 'e' && done) {
       logger.debug(`User pressed ${input} to exit`);
       exitView();
@@ -234,8 +237,14 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
       {activeJob && (
         <RunJobDetails
           activeJob={activeJob}
-          // Remove one line because some terminals like to show the current command on top
-          heightView={stages.length + (showInstructions ? 2 : 0) + (showProgressBar ? 1 : 0) + 2}
+          // Remove 2 lines because this was needed on my machine for no specific reason :)
+          heightView={
+            stages.length +
+            (showInstructions ? 2 : 0) +
+            (showProgressBar ? 1 : 0) +
+            (fullscreen ? 0 : 2) +
+            terminalHeight
+          }
           showTimestamps={showTimestamps}
         />
       )}
