@@ -174,7 +174,7 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
     }
     if (input === '+' || input === '-') {
       logger.debug(`User pressed ${input} to change the terminal size`);
-      setTerminalHeight((prev) => prev + (input === '+' ? 1 : -1));
+      setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
     }
     if (input === 'e' && done) {
       logger.debug(`User pressed ${input} to exit`);
