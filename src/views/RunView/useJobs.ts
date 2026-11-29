@@ -3,8 +3,8 @@ import type { Worker } from 'worker_threads';
 import type { Logger } from 'pino';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { InternalJob, InternalStage } from '../../config/pipeline.js';
-import { createWorkerJob } from '../../worker/createJob.js';
+import type { InternalStage } from '../../config/pipeline.js';
+import { createWorkerJob, type CreateWorkerJobResult } from '../../worker/createJob.js';
 import type { JobState, StageState } from '../../worker/states.js';
 import { updateJobState } from '../../worker/states/updateJobState.js';
 import { updateStageState } from '../../worker/states/updateStageState.js';
@@ -60,7 +60,9 @@ export function useJobs({ stages, logger }: UseJobsProps) {
           ),
         );
         logger.debug({ jobs, stageJobs: stage.jobs }, 'Create a worker for each job');
-        const stagePromises: Promise<{ code?: number; job: InternalJob }>[] = [];
+        /** Abort the worker process before it has finished */
+        const abortController = new AbortController();
+        const stagePromises: Promise<CreateWorkerJobResult>[] = [];
         let indexJob = 0;
         for (const job of stage.jobs) {
           indexJob++;
@@ -72,28 +74,37 @@ export function useJobs({ stages, logger }: UseJobsProps) {
             (createdWorker) => {
               workersRef.current.push(createdWorker);
             },
+            abortController.signal,
             logger,
           );
           stagePromises.push(worker);
         }
 
         // Wait until all stage promises are done
-        logger.debug('Wait until all promises were awaited');
-        const results = await Promise.all(stagePromises);
-        logger.debug({ results }, 'All promises were awaited');
-        const failedJobsTotal = results.filter((a) => a.code !== 0);
-        const allowedToFailJobsTotal = failedJobsTotal.filter((a) => a.job.allowedToFail === true);
-        const statusTotal =
-          failedJobsTotal.length === 0
-            ? 'success'
-            : failedJobsTotal.length === allowedToFailJobsTotal.length
-              ? 'warning'
-              : 'error';
-        setStages((prev) => prev.map((stageState) => updateStageState(stageState, results, stage, logger)));
-        if (statusTotal === 'warning') {
-          pipelineStatus = 'warning';
-        }
-        if (statusTotal === 'error') {
+        logger.debug('Wait until all promises were awaited or a promise is rejected');
+        try {
+          const results = await Promise.all(stagePromises);
+          logger.debug({ results }, 'All promises were awaited');
+          const failedJobsTotal = results.filter((a) => a.code !== 0);
+          const allowedToFailJobsTotal = failedJobsTotal.filter((a) => a.job.allowedToFail === true);
+          const statusTotal =
+            failedJobsTotal.length === 0
+              ? 'success'
+              : failedJobsTotal.length === allowedToFailJobsTotal.length
+                ? 'warning'
+                : 'error';
+          // Update stage states
+          setStages((prev) => prev.map((stageState) => updateStageState(stageState, results, stage, logger)));
+          if (statusTotal === 'warning') {
+            pipelineStatus = 'warning';
+          }
+          if (statusTotal === 'error') {
+            pipelineStatus = 'error';
+            break;
+          }
+        } catch (err) {
+          logger.debug({ err }, 'Some promises rejected');
+          // TODO Update stages
           pipelineStatus = 'error';
           break;
         }

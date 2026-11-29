@@ -5,3 +5,7 @@ export interface WorkerData {
   cwd?: string;
   logFile?: string;
 }
+
+export interface WorkerContext {
+  signal: AbortSignal;
+}

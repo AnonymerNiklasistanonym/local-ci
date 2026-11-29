@@ -14,11 +14,21 @@ export interface CreateWorkerJobResult {
   job: InternalJob;
 }
 
-// Create a wrapper function around starting a worker that can be awaited
+/**
+ * Create a wrapper function around starting a worker that can be awaited
+ *
+ * @param job The job which the worker belongs to
+ * @param onMessage The new message from the worker of the job
+ * @param onWorkerCreation Callback for when the worker is created
+ * @param abortSignal
+ * @param logger
+ * @returns A promise for when the worker successfully exited
+ */
 export const createWorkerJob = (
   job: InternalJob,
   onMessage: (msg: WorkerMessage) => void,
   onWorkerCreation: (worker: Worker) => void,
+  abortSignal: AbortSignal,
   logger: Logger,
 ) =>
   new Promise<CreateWorkerJobResult>((resolve, reject) => {
@@ -31,6 +41,7 @@ export const createWorkerJob = (
       },
       onMessage,
       logger,
+      { signal: abortSignal },
     );
     logger.debug({ job }, 'Create worker job');
     onWorkerCreation(worker);

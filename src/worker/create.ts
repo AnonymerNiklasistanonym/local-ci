@@ -6,28 +6,34 @@ import { Worker } from 'worker_threads';
 
 import type { Logger } from 'pino';
 
-import type { WorkerData } from './data.js';
+import type { WorkerContext, WorkerData } from './data.js';
 import type { WorkerMessage } from './messages.js';
 
 /** The worker path may be different when bundled */
 const workerPath = typeof __WORKER_PATH__ !== 'undefined' ? __WORKER_PATH__ : join(import.meta.dirname, 'worker.js');
 
-// TODO Move more into here and with a better structure
-
 /**
- * Create a worker for a job to be executed
+ * Create a worker
+ *
+ * @param workerData Data the worker should receive
+ * @param onMessage Callback to whenever a new message from the worker is received
+ * @param logger Logger
+ * @param workerContext
+ * @returns A new worker object
  */
 export const createWorker = (
   workerData: WorkerData,
   onMessage: (msg: WorkerMessage) => void,
   logger: Logger,
+  workerContext: WorkerContext,
 ): Worker => {
   const workerUrl = isAbsolute(workerPath) ? pathToFileURL(workerPath) : new URL(workerPath, import.meta.url);
   const worker = new Worker(workerUrl, {
     name: workerData.jobId,
     workerData,
   });
-  // Log all channels
+
+  //#region Message logging
   worker.on('message', (msg: WorkerMessage) => {
     onMessage(msg);
   });
@@ -43,5 +49,23 @@ export const createWorker = (
   worker.on('error', (err) => {
     logger.error(err, 'worker error');
   });
+  //#endregion
+
+  //#region Abort signal
+  const onAbort = () => {
+    // graceful exit by notifying the worker to exit
+    worker.postMessage({ reason: workerContext.signal.reason, type: 'abort' });
+    // force terminate after grace period is reached (2s)
+    const timer = setTimeout(() => worker.terminate(), 2_000);
+    timer.unref?.();
+    worker.once('exit', () => clearTimeout(timer));
+  };
+
+  if (workerContext.signal.aborted) onAbort();
+  else workerContext.signal.addEventListener('abort', onAbort, { once: true });
+  // Clean up the listener when the worker exits normally
+  worker.once('exit', () => workerContext.signal.removeEventListener('abort', onAbort));
+  //#endregion
+
   return worker;
 };
