@@ -1,4 +1,7 @@
-import { join } from 'path';
+// oxlint-disable unicorn/require-post-message-target-origin
+
+import { isAbsolute, join } from 'path';
+import { pathToFileURL } from 'url';
 import { Worker } from 'worker_threads';
 
 import type { Logger } from 'pino';
@@ -19,7 +22,8 @@ export const createWorker = (
   onMessage: (msg: WorkerMessage) => void,
   logger: Logger,
 ): Worker => {
-  const worker = new Worker(new URL(workerPath, import.meta.url), {
+  const workerUrl = isAbsolute(workerPath) ? pathToFileURL(workerPath) : new URL(workerPath, import.meta.url);
+  const worker = new Worker(workerUrl, {
     name: workerData.jobId,
     workerData,
   });

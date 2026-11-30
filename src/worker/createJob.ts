@@ -1,3 +1,4 @@
+import { platform } from 'os';
 import { join } from 'path';
 import type { Worker } from 'worker_threads';
 
@@ -23,7 +24,11 @@ export const createWorkerJob = (
   new Promise<CreateWorkerJobResult>((resolve, reject) => {
     const logFile = join(process.cwd(), `${name}-worker-${job.id}.log`);
     const worker = createWorker(
-      { commands: job.commands, jobId: job.id, logFile: logger.level === 'debug' ? logFile : undefined },
+      {
+        commands: platform() === 'win32' ? (job.commandsWindows ?? job.commands) : job.commands,
+        jobId: job.id,
+        logFile: logger.level === 'debug' ? logFile : undefined,
+      },
       onMessage,
       logger,
     );

@@ -22,6 +22,10 @@
               ["npm", "run", "format:check"],
               ["sleep", "2"]
             ],
+            "commandsWindows": [
+              ["npm", "run", "format:check"],
+              ["powershell.exe", "-NoProfile", "-Command", "Start-Sleep -Seconds 5"]
+            ],
             "labels": ["check"],
             "cwd": "."
           },
@@ -52,6 +56,10 @@
             "commands": [
               ["npm", "run", "test"],
               ["sleep", "10"]
+            ],
+            "commandsWindows": [
+              ["npm", "run", "test"],
+              ["powershell.exe", "-NoProfile", "-Command", "Start-Sleep -Seconds 6"]
             ]
           }
         ]

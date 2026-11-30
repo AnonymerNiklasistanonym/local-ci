@@ -1,5 +1,26 @@
 import { type Static, Type } from 'typebox';
 
+//#region Commands
+export const CommandsT = Type.Array(
+  Type.Union([
+    Type.Array(
+      Type.String({
+        description: 'Commands that should be run in order after each other',
+      }),
+    ),
+    Type.String({
+      description: 'Commands that should be run in order after each other',
+    }),
+  ]),
+  {
+    additionalProperties: false,
+    description: 'A list of commands to execute',
+    title: 'Commands',
+  },
+);
+export type Commands = Static<typeof CommandsT>;
+//#endregion
+
 //#region Job
 export const JobT = Type.Object(
   {
@@ -8,18 +29,8 @@ export const JobT = Type.Object(
         description: 'On failure continue do not stop and continue with the next stage',
       }),
     ),
-    commands: Type.Array(
-      Type.Union([
-        Type.Array(
-          Type.String({
-            description: 'Commands that should be run in order after each other',
-          }),
-        ),
-        Type.String({
-          description: 'Commands that should be run in order after each other',
-        }),
-      ]),
-    ),
+    commands: CommandsT,
+    commandsWindows: Type.Optional(CommandsT),
     cwd: Type.Optional(
       Type.String({
         description: 'Directory in which the commands should be run',

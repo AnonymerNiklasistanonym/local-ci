@@ -1,6 +1,8 @@
 {
   "type": "object",
-  "required": ["pipeline"],
+  "required": [
+    "pipeline"
+  ],
   "properties": {
     "$schema": {
       "type": "string"
@@ -11,7 +13,9 @@
     },
     "pipeline": {
       "type": "object",
-      "required": ["stages"],
+      "required": [
+        "stages"
+      ],
       "properties": {
         "name": {
           "type": "string",
@@ -21,7 +25,9 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["jobs"],
+            "required": [
+              "jobs"
+            ],
             "properties": {
               "explicit": {
                 "type": "boolean",
@@ -31,7 +37,9 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["commands"],
+                  "required": [
+                    "commands"
+                  ],
                   "properties": {
                     "allowedToFail": {
                       "type": "boolean",
@@ -53,7 +61,31 @@
                             "description": "Commands that should be run in order after each other"
                           }
                         ]
-                      }
+                      },
+                      "additionalProperties": false,
+                      "description": "A list of commands to execute",
+                      "title": "Commands"
+                    },
+                    "commandsWindows": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "description": "Commands that should be run in order after each other"
+                            }
+                          },
+                          {
+                            "type": "string",
+                            "description": "Commands that should be run in order after each other"
+                          }
+                        ]
+                      },
+                      "additionalProperties": false,
+                      "description": "A list of commands to execute",
+                      "title": "Commands"
                     },
                     "cwd": {
                       "type": "string",
@@ -114,7 +146,9 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "also": {
             "type": "array",
