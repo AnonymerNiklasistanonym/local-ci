@@ -1,11 +1,11 @@
-import { platform } from 'os';
 import { join } from 'path';
 import type { Worker } from 'worker_threads';
 
 import type { Logger } from 'pino';
 
-import type { InternalJob } from '../config/pipeline.js';
+import type { InternalJob } from '../config/pipeline/pipeline.js';
 import { name } from '../constants/info.js';
+import { resolvePlatformCommands } from '../pipeline/job.js';
 import { createWorker } from './create.js';
 import type { WorkerMessage } from './messages.js';
 
@@ -35,7 +35,7 @@ export const createWorkerJob = (
     const logFile = join(process.cwd(), `${name}-worker-${job.id}.log`);
     const worker = createWorker(
       {
-        commands: platform() === 'win32' ? (job.commandsWindows ?? job.commands) : job.commands,
+        commands: resolvePlatformCommands(job.commands),
         jobId: job.id,
         logFile: logger.level === 'debug' ? logFile : undefined,
       },

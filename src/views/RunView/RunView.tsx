@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import type { GenericViewProps } from '../../App.js';
 import type { CommandReturnValue } from '../../cli/program.js';
 import { humanTimeDuration } from '../../utils/humanTimeDuration.js';
-import { HUMAN_TIMESTAMP_LENGTH, humanTimestamp } from '../../utils/humanTimestamp.js';
+import { humanTimestamp } from '../../utils/humanTimestamp.js';
 import type { JobState } from '../../worker/states.js';
 import { ManualExit } from '../components/ManualExit.js';
 import { statusColor } from '../constants/status.js';
@@ -31,7 +31,7 @@ const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols 
         const timestampString = showTimestamps
           ? timestamp
             ? `[${humanTimestamp(timestamp)}] `
-            : ' '.repeat(HUMAN_TIMESTAMP_LENGTH + 1)
+            : '[todo timestamp missing] '
           : '';
         switch (type) {
           case 'command':
@@ -55,26 +55,26 @@ const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols 
 
 export function RunView({ config, fullscreen, interactive, logger, timestamps }: RunViewProps) {
   const { columns } = useWindowSize();
-  const { done, stages, jobs, reset } = useJobs({ logger, stages: config.pipeline.stages });
+  const { pipelineState, stageStates, jobStates, reset } = useJobs({ logger, stages: config.pipeline.stages });
   const { exit } = useApp();
 
   const [activeJobTracker, setActiveJobTracker] = useState<{ id: string } | undefined>(undefined);
   const [showTimestamps, setShowTimestamps] = useState(timestamps);
   const [terminalHeight, setTerminalHeight] = useState(0);
 
-  const showProgressBar = !done;
-  const showInstructions = interactive || !done;
+  const showProgressBar = !pipelineState;
+  const showInstructions = interactive || !pipelineState;
 
-  const activeJob = jobs.find((a) => a.id === activeJobTracker?.id);
+  const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);
 
   const instructions = [
     '← → switch job',
     activeJob && '↑ ↓ scroll',
-    done && 'e exit',
+    pipelineState && 'e exit',
     activeJob && 'l copy logs',
     activeJob && 'q quit',
     interactive && 'r repeat',
-    !done && 's skip',
+    !pipelineState && 's skip',
     activeJob && 't timestamps',
     activeJob && '+ - size',
   ]
@@ -84,10 +84,8 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
   const additionalOutput = () =>
     renderToString(
       <>
-        {/* Print stage status to the console after exiting the interactive render process */}
-        {fullscreen && <RunPipelineStatus jobs={jobs} stages={stages} />}
         {/* Print failed jobs to the console after exiting the interactive render process */}
-        {jobs
+        {jobStates
           .filter((a) => a.status === 'error')
           .toSorted((a, b) => a.id.localeCompare(b.id))
           .map((job) => (
@@ -100,13 +98,15 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
               ))}
             </Box>
           ))}
+        {/* Print status at the end in case the terminal overflows which hides the status */}
+        {/* Print stage status to the console after exiting the interactive render process */}
+        {fullscreen && <RunPipelineStatus jobs={jobStates} stages={stageStates} />}
       </>,
       { columns: process.stdout.columns },
     );
 
   const exitView = () => {
-    // TODO Propagate error code to app for error code on manual quit
-    switch (done) {
+    switch (pipelineState) {
       case 'success':
       case 'warning':
         exit({ additionalOutput, exitCode: 0 } satisfies CommandReturnValue);
@@ -120,7 +120,7 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
   };
 
   useInput((input, key) => {
-    const jobsSorted = jobs.toSorted((a, b) => a.id.localeCompare(b.id));
+    const jobsSorted = jobStates.toSorted((a, b) => a.id.localeCompare(b.id));
     if (key.leftArrow || key.rightArrow) {
       setActiveJobTracker((prev) => {
         // Return nothing if there are no jobs
@@ -176,37 +176,52 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
       logger.debug(`User pressed ${input} to change the terminal size`);
       setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
     }
-    if (input === 'e' && done) {
+    if (input === 'e' && pipelineState) {
       logger.debug(`User pressed ${input} to exit`);
       exitView();
     }
   });
 
   useEffect(() => {
-    if (done && interactive && activeJobTracker === undefined) {
-      switch (done) {
+    if (pipelineState && interactive && activeJobTracker === undefined) {
+      switch (pipelineState) {
         case 'warning':
         case 'error':
           // Go to the first job that failed/threw a warning when done
-          for (const job of jobs.toSorted((a, b) => a.id.localeCompare(b.id))) {
-            if (job.status === done) {
+          for (const job of jobStates.toSorted((a, b) => a.id.localeCompare(b.id))) {
+            if (job.status === pipelineState) {
               setActiveJobTracker({ id: job.id });
               break;
             }
           }
           break;
         default:
-          break;
+        // Do nothing
       }
     }
-  }, [done, jobs]);
+  }, [pipelineState, jobStates]);
 
   useEffect(() => {
+    // Don't exit view if interactive mode prevents it
+    switch (pipelineState) {
+      case 'warning':
+        if (interactive === 'warning' || interactive === 'error') {
+          return;
+        }
+        break;
+      case 'error':
+        if (interactive === 'error') {
+          return;
+        }
+        break;
+      default:
+      // Do nothing
+    }
     // TODO Propagate error code to app for error code on manual quit
     if (!interactive) {
       exitView();
     }
-  }, [done]);
+  }, [pipelineState]);
 
   return (
     <Box flexDirection="column">
@@ -216,14 +231,16 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
           <ThemeProvider theme={progressBarTheme}>
             <ProgressBar
               value={
-                jobs.length === 0 ? 0 : jobs.map((job) => job.progress).reduce((sum, curr) => sum + curr) / jobs.length
+                jobStates.length === 0
+                  ? 0
+                  : jobStates.map((job) => job.progress).reduce((sum, curr) => sum + curr) / jobStates.length
               }
             />
           </ThemeProvider>
         </Box>
       )}
       {/* Stages & Jobs */}
-      <RunPipelineStatus jobs={jobs} stages={stages} activeJob={activeJob} />
+      <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
 
       {/* Divider and instructions */}
       {showInstructions && (
@@ -239,7 +256,7 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
           activeJob={activeJob}
           // Remove 2 lines because this was needed on my machine for no specific reason :)
           heightView={
-            stages.length +
+            stageStates.length +
             (showInstructions ? 2 : 0) +
             (showProgressBar ? 1 : 0) +
             (fullscreen ? 0 : 2) +

@@ -22,7 +22,7 @@ export interface AppProps extends CommandOptions {
 
 export interface GenericViewProps {
   config: InternalConfig;
-  interactive: boolean;
+  interactive: boolean | 'error' | 'warning';
   fullscreen: boolean;
   timestamps: boolean;
   logger: Logger;

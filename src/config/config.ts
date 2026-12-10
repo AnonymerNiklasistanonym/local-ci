@@ -1,7 +1,7 @@
 import { type Static, Type } from 'typebox';
 
-import { InternalPipelineT, PipelineT } from './pipeline.js';
-import { PresetT } from './preset.js';
+import { InternalPipelineT, PipelineT } from './pipeline/pipeline.js';
+import { PresetT } from './preset/preset.js';
 
 //#region Config
 export const ConfigT = Type.Object(

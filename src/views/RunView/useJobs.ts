@@ -3,9 +3,9 @@ import type { Worker } from 'worker_threads';
 import type { Logger } from 'pino';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { InternalStage } from '../../config/pipeline.js';
+import type { InternalStage } from '../../config/pipeline/pipeline.js';
 import { createWorkerJob, type CreateWorkerJobResult } from '../../worker/createJob.js';
-import type { JobState, StageState } from '../../worker/states.js';
+import type { JobState, PipelineState, StageState } from '../../worker/states.js';
 import { updateJobState } from '../../worker/states/updateJobState.js';
 import { updateStageState } from '../../worker/states/updateStageState.js';
 
@@ -15,11 +15,9 @@ interface UseJobsProps {
 }
 
 export function useJobs({ stages, logger }: UseJobsProps) {
-  /** All stages */
-  const [stagesInternal, setStages] = useState<StageState[]>([]);
-  /** All started jobs */
-  const [jobs, setJobs] = useState<JobState[]>([]);
-  const [done, setDone] = useState<'success' | 'warning' | 'error' | undefined>(undefined);
+  const [stageStates, setStageStates] = useState<StageState[]>([]);
+  const [jobStates, setJobStates] = useState<JobState[]>([]);
+  const [pipelineState, setPipelineState] = useState<PipelineState>(undefined);
   /** All started workers */
   const workersRef = useRef<Worker[]>([]);
   // Bumping this triggers a re-run from scratch
@@ -29,13 +27,13 @@ export function useJobs({ stages, logger }: UseJobsProps) {
     const workers = workersRef.current;
 
     (async () => {
-      let pipelineStatus: 'success' | 'warning' | 'error' = 'success';
+      let pipelineStatus: PipelineState = 'success';
       // Create workers for each stage
       let indexStage = 0;
       for (const stage of stages) {
         indexStage++;
-        logger.debug({ jobs, stage }, 'Create stage and add jobs from it');
-        setStages((prev) =>
+        logger.debug({ jobs: jobStates, stage }, 'Create stage and add jobs from it');
+        setStageStates((prev) =>
           prev.concat({
             id: stage.id,
             name: stage.name,
@@ -44,7 +42,7 @@ export function useJobs({ stages, logger }: UseJobsProps) {
             status: 'running',
           }),
         );
-        setJobs((prev) =>
+        setJobStates((prev) =>
           prev.concat(
             stage.jobs.map(
               (newJob, indexJob) =>
@@ -59,17 +57,17 @@ export function useJobs({ stages, logger }: UseJobsProps) {
             ),
           ),
         );
-        logger.debug({ jobs, stageJobs: stage.jobs }, 'Create a worker for each job');
+        logger.debug({ jobs: jobStates, stageJobs: stage.jobs }, 'Create a worker for each job');
         /** Abort the worker process before it has finished */
         const abortController = new AbortController();
         const stagePromises: Promise<CreateWorkerJobResult>[] = [];
-        let indexJob = 0;
+        let _indexJob = 0;
         for (const job of stage.jobs) {
-          indexJob++;
+          _indexJob++;
           const worker = createWorkerJob(
             job,
             (msg) => {
-              setJobs((prev) => prev.map((prevJob) => updateJobState(prevJob, msg, job, logger)));
+              setJobStates((prev) => prev.map((prevJob) => updateJobState(prevJob, msg, job, logger)));
             },
             (createdWorker) => {
               workersRef.current.push(createdWorker);
@@ -94,7 +92,7 @@ export function useJobs({ stages, logger }: UseJobsProps) {
                 ? 'warning'
                 : 'error';
           // Update stage states
-          setStages((prev) => prev.map((stageState) => updateStageState(stageState, results, stage, logger)));
+          setStageStates((prev) => prev.map((stageState) => updateStageState(stageState, results, stage, logger)));
           if (statusTotal === 'warning') {
             pipelineStatus = 'warning';
           }
@@ -112,7 +110,7 @@ export function useJobs({ stages, logger }: UseJobsProps) {
       logger.debug('All stages were completed');
 
       // Mark the pipeline as done with the final status
-      setDone(pipelineStatus);
+      setPipelineState(pipelineStatus);
     })();
 
     // Cleanup
@@ -129,11 +127,11 @@ export function useJobs({ stages, logger }: UseJobsProps) {
     workersRef.current.forEach((w) => w.terminate());
     workersRef.current = [];
 
-    setStages([]); // or a fresh initial value
-    setJobs([]);
-    setDone(undefined);
+    setStageStates([]); // or a fresh initial value
+    setJobStates([]);
+    setPipelineState(undefined);
     setRunId((prev) => prev + 1);
   }, []);
 
-  return { done, jobs, reset, stages: stagesInternal };
+  return { jobStates, pipelineState, reset, stageStates };
 }

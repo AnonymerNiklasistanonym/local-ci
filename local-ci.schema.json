@@ -1,8 +1,6 @@
 {
   "type": "object",
-  "required": [
-    "pipeline"
-  ],
+  "required": ["pipeline"],
   "properties": {
     "$schema": {
       "type": "string"
@@ -13,9 +11,7 @@
     },
     "pipeline": {
       "type": "object",
-      "required": [
-        "stages"
-      ],
+      "required": ["stages"],
       "properties": {
         "name": {
           "type": "string",
@@ -25,9 +21,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "jobs"
-            ],
+            "required": ["jobs"],
             "properties": {
               "explicit": {
                 "type": "boolean",
@@ -37,63 +31,802 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": [
-                    "commands"
-                  ],
+                  "required": ["commands"],
                   "properties": {
                     "allowedToFail": {
-                      "type": "boolean",
-                      "description": "On failure continue do not stop and continue with the next stage"
+                      "anyOf": [
+                        {
+                          "type": "boolean",
+                          "description": "On failure do not stop and continue with the next stage"
+                        },
+                        {
+                          "type": "string",
+                          "const": "subcommands",
+                          "description": "On failure do not only stop and continue with the next stage but even continue with the next command if there are multiple subcommands"
+                        }
+                      ]
                     },
                     "commands": {
-                      "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "description": "Commands that should be run in order after each other"
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "description": "Commands that should be run in order after each other"
+                                      },
+                                      "minItems": 1
+                                    },
+                                    {
+                                      "type": "string",
+                                      "description": "Commands that should be run in order after each other"
+                                    }
+                                  ],
+                                  "additionalProperties": false,
+                                  "description": "A list of commands to execute",
+                                  "title": "Command"
+                                },
+                                {
+                                  "type": "object",
+                                  "required": ["run", "shell"],
+                                  "properties": {
+                                    "run": {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          },
+                                          "minItems": 1
+                                        },
+                                        {
+                                          "type": "string",
+                                          "description": "Commands that should be run in order after each other"
+                                        }
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "A list of commands to execute",
+                                      "title": "Command"
+                                    },
+                                    "shell": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "const": "pwsh"
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "cmd"
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "bash"
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "sh"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "description": "Commands that should be run in order after each other"
+                                        },
+                                        "minItems": 1
+                                      },
+                                      {
+                                        "type": "string",
+                                        "description": "Commands that should be run in order after each other"
+                                      }
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "A list of commands to execute",
+                                    "title": "Command"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": ["run", "shell"],
+                                    "properties": {
+                                      "run": {
+                                        "anyOf": [
+                                          {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            },
+                                            "minItems": 1
+                                          },
+                                          {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          }
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "A list of commands to execute",
+                                        "title": "Command"
+                                      },
+                                      "shell": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "const": "pwsh"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "cmd"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "bash"
+                                          },
+                                          {
+                                            "type": "string",
+                                            "const": "sh"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "description": "A list of commands or a command to execute in order",
+                          "title": "Command"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "darwin": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          },
+                                          "minItems": 1
+                                        },
+                                        {
+                                          "type": "string",
+                                          "description": "Commands that should be run in order after each other"
+                                        }
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "A list of commands to execute",
+                                      "title": "Command"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": ["run", "shell"],
+                                      "properties": {
+                                        "run": {
+                                          "anyOf": [
+                                            {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              },
+                                              "minItems": 1
+                                            },
+                                            {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            }
+                                          ],
+                                          "additionalProperties": false,
+                                          "description": "A list of commands to execute",
+                                          "title": "Command"
+                                        },
+                                        "shell": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "pwsh"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "cmd"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "bash"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "sh"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            },
+                                            "minItems": 1
+                                          },
+                                          {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          }
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "A list of commands to execute",
+                                        "title": "Command"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "required": ["run", "shell"],
+                                        "properties": {
+                                          "run": {
+                                            "anyOf": [
+                                              {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "description": "Commands that should be run in order after each other"
+                                                },
+                                                "minItems": 1
+                                              },
+                                              {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              }
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "A list of commands to execute",
+                                            "title": "Command"
+                                          },
+                                          "shell": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "pwsh"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "cmd"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "bash"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "sh"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                }
+                              ],
+                              "description": "A list of commands or a command to execute in order",
+                              "title": "Command"
+                            },
+                            "default": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          },
+                                          "minItems": 1
+                                        },
+                                        {
+                                          "type": "string",
+                                          "description": "Commands that should be run in order after each other"
+                                        }
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "A list of commands to execute",
+                                      "title": "Command"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": ["run", "shell"],
+                                      "properties": {
+                                        "run": {
+                                          "anyOf": [
+                                            {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              },
+                                              "minItems": 1
+                                            },
+                                            {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            }
+                                          ],
+                                          "additionalProperties": false,
+                                          "description": "A list of commands to execute",
+                                          "title": "Command"
+                                        },
+                                        "shell": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "pwsh"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "cmd"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "bash"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "sh"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            },
+                                            "minItems": 1
+                                          },
+                                          {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          }
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "A list of commands to execute",
+                                        "title": "Command"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "required": ["run", "shell"],
+                                        "properties": {
+                                          "run": {
+                                            "anyOf": [
+                                              {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "description": "Commands that should be run in order after each other"
+                                                },
+                                                "minItems": 1
+                                              },
+                                              {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              }
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "A list of commands to execute",
+                                            "title": "Command"
+                                          },
+                                          "shell": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "pwsh"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "cmd"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "bash"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "sh"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                }
+                              ],
+                              "description": "A list of commands or a command to execute in order",
+                              "title": "Command"
+                            },
+                            "linux": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          },
+                                          "minItems": 1
+                                        },
+                                        {
+                                          "type": "string",
+                                          "description": "Commands that should be run in order after each other"
+                                        }
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "A list of commands to execute",
+                                      "title": "Command"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": ["run", "shell"],
+                                      "properties": {
+                                        "run": {
+                                          "anyOf": [
+                                            {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              },
+                                              "minItems": 1
+                                            },
+                                            {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            }
+                                          ],
+                                          "additionalProperties": false,
+                                          "description": "A list of commands to execute",
+                                          "title": "Command"
+                                        },
+                                        "shell": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "pwsh"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "cmd"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "bash"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "sh"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            },
+                                            "minItems": 1
+                                          },
+                                          {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          }
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "A list of commands to execute",
+                                        "title": "Command"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "required": ["run", "shell"],
+                                        "properties": {
+                                          "run": {
+                                            "anyOf": [
+                                              {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "description": "Commands that should be run in order after each other"
+                                                },
+                                                "minItems": 1
+                                              },
+                                              {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              }
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "A list of commands to execute",
+                                            "title": "Command"
+                                          },
+                                          "shell": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "pwsh"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "cmd"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "bash"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "sh"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                }
+                              ],
+                              "description": "A list of commands or a command to execute in order",
+                              "title": "Command"
+                            },
+                            "win32": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          },
+                                          "minItems": 1
+                                        },
+                                        {
+                                          "type": "string",
+                                          "description": "Commands that should be run in order after each other"
+                                        }
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "A list of commands to execute",
+                                      "title": "Command"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": ["run", "shell"],
+                                      "properties": {
+                                        "run": {
+                                          "anyOf": [
+                                            {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              },
+                                              "minItems": 1
+                                            },
+                                            {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            }
+                                          ],
+                                          "additionalProperties": false,
+                                          "description": "A list of commands to execute",
+                                          "title": "Command"
+                                        },
+                                        "shell": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "const": "pwsh"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "cmd"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "bash"
+                                            },
+                                            {
+                                              "type": "string",
+                                              "const": "sh"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "description": "Commands that should be run in order after each other"
+                                            },
+                                            "minItems": 1
+                                          },
+                                          {
+                                            "type": "string",
+                                            "description": "Commands that should be run in order after each other"
+                                          }
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "A list of commands to execute",
+                                        "title": "Command"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "required": ["run", "shell"],
+                                        "properties": {
+                                          "run": {
+                                            "anyOf": [
+                                              {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string",
+                                                  "description": "Commands that should be run in order after each other"
+                                                },
+                                                "minItems": 1
+                                              },
+                                              {
+                                                "type": "string",
+                                                "description": "Commands that should be run in order after each other"
+                                              }
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "A list of commands to execute",
+                                            "title": "Command"
+                                          },
+                                          "shell": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "const": "pwsh"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "cmd"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "bash"
+                                              },
+                                              {
+                                                "type": "string",
+                                                "const": "sh"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                }
+                              ],
+                              "description": "A list of commands or a command to execute in order",
+                              "title": "Command"
                             }
                           },
-                          {
-                            "type": "string",
-                            "description": "Commands that should be run in order after each other"
-                          }
-                        ]
-                      },
-                      "additionalProperties": false,
-                      "description": "A list of commands to execute",
-                      "title": "Commands"
-                    },
-                    "commandsWindows": {
-                      "type": "array",
-                      "items": {
-                        "anyOf": [
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "description": "Commands that should be run in order after each other"
-                            }
-                          },
-                          {
-                            "type": "string",
-                            "description": "Commands that should be run in order after each other"
-                          }
-                        ]
-                      },
-                      "additionalProperties": false,
-                      "description": "A list of commands to execute",
-                      "title": "Commands"
+                          "additionalProperties": false,
+                          "minProperties": 1
+                        }
+                      ],
+                      "description": "A list of commands or a command to execute in order with an optional platform override",
+                      "title": "Platform Commands"
                     },
                     "cwd": {
                       "type": "string",
                       "description": "Directory in which the commands should be run"
-                    },
-                    "explicit": {
-                      "type": "boolean",
-                      "description": "Only run this job if explicitly requested"
                     },
                     "labels": {
                       "type": "array",
@@ -109,6 +842,10 @@
                     "name": {
                       "type": "string",
                       "description": "The name of the job"
+                    },
+                    "optional": {
+                      "type": "boolean",
+                      "description": "Run this job not by default"
                     }
                   },
                   "additionalProperties": false,
@@ -146,9 +883,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "properties": {
           "also": {
             "type": "array",
@@ -183,6 +918,56 @@
             "additionalProperties": false,
             "description": "Blocklist of stages, jobs or labels",
             "title": "Skip"
+          },
+          "variables": {
+            "type": "object",
+            "patternProperties": {
+              "^.*$": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "title": "Variable Value"
+                  },
+                  {
+                    "type": "object",
+                    "required": ["value"],
+                    "properties": {
+                      "description": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ],
+                        "title": "Variable Value"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "title": "Variable Object"
+                  }
+                ],
+                "title": "Variable"
+              }
+            },
+            "title": "Variables"
           }
         },
         "additionalProperties": false,

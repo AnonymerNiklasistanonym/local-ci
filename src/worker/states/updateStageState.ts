@@ -1,6 +1,6 @@
 import type { Logger } from 'pino';
 
-import type { InternalStage } from '../../config/pipeline.js';
+import type { InternalStage } from '../../config/pipeline/pipeline.js';
 import type { CreateWorkerJobResult } from '../createJob.js';
 import type { StageState } from '../states.js';
 

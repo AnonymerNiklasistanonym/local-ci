@@ -1,5 +1,7 @@
 import { type Static, Type } from 'typebox';
 
+import { VariablesT } from './variables.js';
+
 //#region Only
 export const OnlyT = Type.Array(
   Type.String({
@@ -42,13 +44,14 @@ export const AlsoT = Type.Array(
 export type Also = Static<typeof AlsoT>;
 //#endregion
 
-//#region Also
+//#region Preset
 export const PresetT = Type.Object(
   {
     also: Type.Optional(AlsoT),
     name: Type.String({ description: 'The name of the preset' }),
     only: Type.Optional(OnlyT),
     skip: Type.Optional(SkipT),
+    variables: Type.Optional(VariablesT),
   },
   {
     additionalProperties: false,

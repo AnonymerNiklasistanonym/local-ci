@@ -1,7 +1,9 @@
+import type { Commands } from '../config/pipeline/job/commands.js';
+
 /** Information with which each worker is initalized */
 export interface WorkerData {
   jobId: string;
-  commands: (string | string[])[];
+  commands: Commands;
   cwd?: string;
   logFile?: string;
 }

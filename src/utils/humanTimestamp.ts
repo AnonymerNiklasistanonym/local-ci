@@ -2,7 +2,7 @@ import { unpack } from 'liepoch';
 
 // 12 for the timestamp and 3 for the logical labels
 // (assuming #99 is the maximum label even though it can go to 65535)
-export const HUMAN_TIMESTAMP_LENGTH = 15;
+export const HUMAN_TIMESTAMP_LENGTH = 17;
 
 /**
  * Render the timestamp from the liepoch string as a short, readable label

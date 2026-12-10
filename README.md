@@ -23,6 +23,12 @@ One of the reasons why this was created is that Powershell is horrible at runnin
 >   - [x] Button to rerun pipeline
 >   - [ ] Button to rerun job
 >   - [x] Copy the full log of the current job to the clipboard
+> - [ ] Detect bad error codes in commands
+> - [ ] Select preset on start
+>   - [ ] Switch preset while running (navigate to preset selection)
+> - [ ] Investigate and fix windows blocking worker threads
+> - [ ] Implement selecting a custom shell like cmd, powershell
+> - [ ] Implement variable substitution
 
 ```
 Usage: local-ci [options] [mode]

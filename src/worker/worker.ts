@@ -35,14 +35,14 @@ const send = (msg: WorkerMessage) => {
 
 parentPort!.once('message', async (msgHost) => {
   log('received host message', msgHost);
-  send({ commands, cwd, jobId, threadId, type: 'start' });
+  send({ jobId, threadId, type: 'start' });
   const startedAt = performance.now();
   const logs: WorkerLog[] = [];
 
   try {
     let indexCommand = 0;
     let currentExitCode: number | null = 0;
-    for (const command of commands) {
+    for (const command of Array.isArray(commands) ? commands : [commands]) {
       indexCommand++;
 
       let file: string;
@@ -52,28 +52,35 @@ parentPort!.once('message', async (msgHost) => {
 
       const startedAtCommand = performance.now();
 
-      if (typeof command === 'string') {
+      const parsedCommand =
+        typeof command === 'string' || Array.isArray(command) ? command : 'run' in command ? command.run : undefined;
+      // TODO use shell
+      // const _parsedShell = typeof command !== 'string' && 'shell' in command ? command.shell : undefined;
+
+      if (typeof parsedCommand === 'string') {
         // Shell mode: pass the whole string, let the shell parse it
-        file = command;
+        file = parsedCommand;
         args = [];
         shell = true;
-        logsCommand.push([stamp(), 'command', command]);
-      } else {
+        logsCommand.push([stamp(), 'command', parsedCommand]);
+      } else if (Array.isArray(parsedCommand)) {
         // argv mode: already split, no shell
-        [file, ...args] = command;
+        [file, ...args] = parsedCommand;
         shell = false;
-        logsCommand.push([stamp(), 'command', command.join(' ')]);
+        logsCommand.push([stamp(), 'command', parsedCommand.join(' ')]);
+      } else {
+        throw Error("Command can't be parsed");
       }
       send({
         indexCommand,
         jobId,
-        text: typeof command === 'string' ? command : command.join(' '),
+        text: typeof parsedCommand === 'string' ? parsedCommand : parsedCommand.join(' '),
         type: 'command',
       });
 
       currentExitCode = await new Promise<number>((resolve) => {
         send({
-          command,
+          command: parsedCommand,
           indexCommand,
           jobId,
           type: 'start:command',
@@ -124,7 +131,7 @@ parentPort!.once('message', async (msgHost) => {
             indexCommand,
             jobId,
             logs: logsCommand,
-            progress: (indexCommand / commands.length) * 100,
+            progress: (indexCommand / (Array.isArray(parsedCommand) ? parsedCommand : [parsedCommand]).length) * 100,
             timeWorkerMs: performance.now() - startedAtCommand,
             type: 'done:command',
           });
@@ -142,7 +149,7 @@ parentPort!.once('message', async (msgHost) => {
             indexCommand,
             jobId,
             logs: logsCommand,
-            progress: (indexCommand / commands.length) * 100,
+            progress: (indexCommand / (Array.isArray(parsedCommand) ? parsedCommand : [parsedCommand]).length) * 100,
             timeWorkerMs: performance.now() - startedAtCommand,
             type: 'done:command',
           });

@@ -1,9 +1,9 @@
 import { sep } from 'path';
 
-import { Argument, Command } from 'commander';
+import { Argument, Command, Option } from 'commander';
 import { withFullScreen } from 'fullscreen-ink';
 import { render, renderToString } from 'ink';
-import type { Logger } from 'pino';
+import { pino, type Logger } from 'pino';
 
 import pkg from '../../package.json' with { type: 'json' };
 import { App } from '../App.js';
@@ -26,7 +26,9 @@ export interface CommandOptionsFilter {
 
 export interface CommandOptions extends CommandOptionsFilter {
   config: string;
-  interactive: boolean;
+  interactive: boolean | 'error' | 'warning';
+  logLevel: string;
+  logDir?: string;
   timestamps: boolean;
   verbose: boolean;
   fullscreen: boolean;
@@ -43,9 +45,19 @@ export const command = new Command()
   .description(pkg.description)
   .addArgument(new Argument('[mode]', 'what should be done').choices(MODES).default('run' satisfies Mode))
   .option('-f, --fullscreen', 'render in fullscreen (clears screen on exit)', false)
-  .option('-i, --interactive', 'do not close the program if its done to inspect logs', false)
+  .addOption(
+    new Option('-i, --interactive [mode]', 'do not close the program if its done to inspect logs')
+      .choices(['error', 'warning'])
+      .default(false),
+  )
   .option('-t, --timestamps', 'show timestamps in logs', false)
   .option('-v, --verbose', 'show extra info', false)
+  .addOption(
+    new Option('--log-level <level>', 'do not close the program if its done to inspect logs')
+      .choices(Object.values(pino.levels.labels))
+      .default('info'),
+  )
+  .option('--log-dir <path>', 'directory in which the logs should be written to or no logs', undefined)
   .option('--config <path>', 'path to your local-ci config', `.${name}.json`)
   .option('--only <stages/labels...>', 'only run specific stages (test) or labels (:test) [allowlist]')
   .option('--skip <stages/labels...>', 'exclude specific stages (build) or labels (:test) [blocklist]')

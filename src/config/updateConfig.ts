@@ -2,7 +2,10 @@ import path from 'path';
 
 import type { CommandOptionsFilter } from '../cli/program.js';
 import type { Config, InternalConfig } from './config.js';
-import type { InternalJob, InternalStage, Job, Stage } from './pipeline.js';
+import type { Job } from './pipeline/job/job.js';
+import type { InternalJob, InternalStage } from './pipeline/pipeline.js';
+import type { Stage } from './pipeline/stage/stage.js';
+import { resolvePlatformCommands } from './variableResolver.js';
 
 export const LABEL_PREFIX = ':';
 
@@ -38,7 +41,7 @@ const filterJob = (job: Job, { also, skip }: CommandOptionsFilter): boolean => {
 
   // TODO Other cases
 
-  if (job.explicit) {
+  if (job.optional) {
     if (!allowLabel) {
       return false;
     }
@@ -73,6 +76,20 @@ export const updateConfigFile = (config: Config, configFile: string, filter: Com
               indexJob++;
               return internalJobs.concat({
                 ...currJob,
+                commands: resolvePlatformCommands(currJob.commands, (name) => {
+                  if (
+                    config?.presets?.length &&
+                    config.presets.length > 0 &&
+                    // TODO What is the current preset?
+                    config.presets[0].variables &&
+                    name in config.presets[0].variables &&
+                    // TODO Just for testing
+                    typeof config.presets[0].variables[name] === 'string'
+                  ) {
+                    return config.presets[0].variables[name];
+                  }
+                  return undefined;
+                }),
                 id: jobId,
                 stageId,
               });

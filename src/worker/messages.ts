@@ -8,7 +8,7 @@ export type WorkerLog =
 /** Messages sent from Worker to main thread */
 export type WorkerMessage =
   // Worker was started
-  | { type: 'start'; jobId: string; threadId: number; commands: (string | string[])[]; cwd?: string }
+  | { type: 'start'; jobId: string; threadId: number }
   // A command (of a list of commands) was started
   | { type: 'start:command'; jobId: string; command: string | string[]; indexCommand: number }
   // A command resulted in stdout/stderr output

@@ -1,6 +1,14 @@
 {
   "$schema": "./local-ci.schema.json",
   "name": "local-ci",
+  "presets": [
+    {
+      "name": "default",
+      "variables": {
+        "SECONDS": "10"
+      }
+    }
+  ],
   "pipeline": {
     "stages": [
       {
@@ -18,20 +26,25 @@
         "jobs": [
           {
             "name": "format",
-            "commands": [
-              ["npm", "run", "format:check"],
-              ["sleep", "2"]
-            ],
-            "commandsWindows": [
-              ["npm", "run", "format:check"],
-              ["powershell.exe", "-NoProfile", "-Command", "Start-Sleep -Seconds 5"]
-            ],
+            "commands": {
+              "default": [
+                ["npm", "run", "format:check"],
+                ["sleep", "${LOCAL_CI:SECONDS}"]
+              ],
+              "win32": [
+                ["npm", "run", "format:check"],
+                {
+                  "run": "Start-Sleep -Seconds ${LOCAL_CI:SECONDS}",
+                  "shell": "pwsh"
+                }
+              ]
+            },
             "labels": ["check"],
             "cwd": "."
           },
           {
             "name": "format:fix",
-            "explicit": true,
+            "optional": true,
             "allowedToFail": true,
             "labels": ["fix"],
             "commands": [["npm", "run", "format"]]
@@ -43,7 +56,7 @@
           },
           {
             "name": "lint:fix",
-            "explicit": true,
+            "optional": true,
             "labels": ["fix"],
             "commands": [["npm", "run", "lint"]]
           },
@@ -53,14 +66,19 @@
           },
           {
             "name": "test",
-            "commands": [
-              ["npm", "run", "test"],
-              ["sleep", "10"]
-            ],
-            "commandsWindows": [
-              ["npm", "run", "test"],
-              ["powershell.exe", "-NoProfile", "-Command", "Start-Sleep -Seconds 6"]
-            ]
+            "commands": {
+              "default": [
+                ["npm", "run", "test"],
+                ["sleep", "${LOCAL_CI:SECONDS}"]
+              ],
+              "win32": [
+                ["npm", "run", "test"],
+                {
+                  "run": "Start-Sleep -Seconds ${LOCAL_CI:SECONDS}",
+                  "shell": "pwsh"
+                }
+              ]
+            }
           }
         ]
       },
