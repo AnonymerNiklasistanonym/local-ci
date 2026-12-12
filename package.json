@@ -9,17 +9,21 @@
     "url": "git+https://github.com/AnonymerNiklasistanonym/local-ci.git"
   },
   "bin": {
-    "local-ci": "dist/cli.mjs"
+    "local-ci": "dist/main.mjs"
   },
   "files": [
     "dist/",
     "README.md"
   ],
   "type": "module",
-  "main": "dist/cli.mjs",
+  "main": "dist/main.mjs",
+  "imports": {
+    "#local-ci/*": "./src/*",
+    "#root/*": "./*"
+  },
   "scripts": {
     "build": "tsdown",
-    "dev": "tsx src/cli.tsx",
+    "dev": "tsx src/main.tsx",
     "start": "node .",
     "create:schema": "tsx scripts/createJsonSchema.ts",
     "format": "oxfmt .",

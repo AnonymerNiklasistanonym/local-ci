@@ -10,8 +10,8 @@ export default defineConfig({
     'process.env.NODE_ENV': '"production"',
   },
   entry: {
-    cli: 'src/cli.tsx',
-    worker: 'src/worker/worker.ts',
+    cli: 'src/main.tsx',
+    worker: 'src/workers/worker.ts',
   },
   // Enable minification for production
   minify: true,

@@ -29,20 +29,26 @@ One of the reasons why this was created is that Powershell is horrible at runnin
 > - [ ] Investigate and fix windows blocking worker threads
 > - [ ] Implement selecting a custom shell like cmd, powershell
 > - [ ] Implement variable substitution
+> - [ ] Switch interactive mode while running with `i`
 
 ```
-Usage: local-ci [options] [mode]
+Usage: @anonymerniklasistanonym/local-ci [options] [mode]
 
 run your own local ci for example as part of a git hook
 
 Arguments:
-  mode                       what should be done (choices: "info", "run", default: "run")
+  mode                       what should be done (choices: "info", "run", "hook", default: "run")
 
 Options:
   -V, --version              output the version number
-  -v, --verbose              show extra info (default: false)
-  -i, --interactive          do not close the program if its done to inspect logs (default: false)
   -f, --fullscreen           render in fullscreen (clears screen on exit) (default: false)
+  -i, --interactive [mode]   do not close the program if its done to inspect logs (choices: "error", "warning",
+                             default: false)
+  -t, --timestamps           show timestamps in logs (default: false)
+  -v, --verbose              show extra info (default: false)
+  --log-level <level>        set a custom log level (choices: "trace", "debug", "info", "warn", "error", "fatal",
+                             default: "info")
+  --log-dir <path>           directory in which the logs should be written to or no logs
   --config <path>            path to your local-ci config (default: ".local-ci.json")
   --only <stages/labels...>  only run specific stages (test) or labels (:test) [allowlist]
   --skip <stages/labels...>  exclude specific stages (build) or labels (:test) [blocklist]

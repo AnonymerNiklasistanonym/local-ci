@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn"],
+  "plugins": ["typescript", "unicorn", "react"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
@@ -9,6 +9,7 @@
     "no-console": "off",
     "prefer-const": "error",
     "sort-keys": "error",
+    "react/react-in-jsx-scope": "off",
     "@typescript-eslint/no-explicit-any": "warn"
   },
   "ignorePatterns": ["**/node_modules/**", "**/dist/**"]

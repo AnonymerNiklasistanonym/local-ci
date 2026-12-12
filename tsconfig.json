@@ -20,6 +20,11 @@
     "jsx": "react-jsx",
     //"moduleResolution": "bundler",
 
+    // Import path alias
+    //"paths": {
+    //  "@local-ci/*": ["./src/*"]
+    //},
+
     // Other
     "verbatimModuleSyntax": true, // Forces explicit `import type`, preventing Node type stripping runtime errors
     "isolatedModules": true, // Ensures compatibility with single-file transpilers (tsx, esbuild)

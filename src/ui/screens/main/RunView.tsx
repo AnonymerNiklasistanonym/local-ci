@@ -1,0 +1,275 @@
+import { stripVTControlCharacters } from 'node:util';
+
+import { ProgressBar, ThemeProvider } from '@inkjs/ui';
+import clipboardy from 'clipboardy';
+import { Box, Text, renderToString, useApp, useInput, useWindowSize } from 'ink';
+import { useCallback, useEffect, useState } from 'react';
+
+import type { CommandReturnValue } from '#local-ci/cli/index.js';
+import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
+import { humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
+import type { GenericViewProps } from '#local-ci/ui/App.js';
+import { ManualExit } from '#local-ci/ui/components/ManualExit.js';
+import { statusColor } from '#local-ci/ui/constants/status.js';
+import { progressBarTheme } from '#local-ci/ui/theme/index.js';
+import type { JobState } from '#local-ci/workers/states.js';
+
+import { createJobStateDisplayName, createJobStateInfo } from './helper/state.js';
+import { RunJobDetails } from './RunJobDetails.js';
+import { RunJobLog } from './RunJobLog.js';
+import { RunPipelineStatus } from './RunPipelineStatus.js';
+import { useJobs } from './useJobs.js';
+
+interface RunViewProps extends GenericViewProps {
+  renderAsString?: boolean;
+}
+
+const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true) => {
+  clipboardy.writeSync(
+    [
+      `${createJobStateDisplayName(jobStage)} [${createJobStateInfo(jobStage, true).join(', ')}]`,
+      ...jobStage.logs.map(([timestamp, type, message]) => {
+        const timestampString = showTimestamps
+          ? timestamp
+            ? `[${humanTimestamp(timestamp)}] `
+            : '[todo timestamp missing] '
+          : '';
+        switch (type) {
+          case 'command':
+            return `${timestampString}$ ${message}`;
+          case 'command:status':
+            return `${timestampString}[${[
+              message.error && `ERROR(${message.error})`,
+              message.exitCode,
+              humanTimeDuration(message.timeMs),
+            ]
+              .filter((a): a is string => Boolean(a))
+              .join(', ')}]`;
+          default:
+            const updatedMessage = stripAnsiSymbols ? stripVTControlCharacters(message) : message;
+            return `${timestampString}${updatedMessage.trimEnd()}`;
+        }
+      }),
+    ].join('\n'),
+  );
+};
+
+export function RunView({ config, fullscreen, interactive, logger, timestamps }: RunViewProps) {
+  const { columns } = useWindowSize();
+  const { pipelineState, stageStates, jobStates, reset } = useJobs({ logger, stages: config.pipeline.stages });
+  const { exit } = useApp();
+
+  const [activeJobTracker, setActiveJobTracker] = useState<{ id: string } | undefined>(undefined);
+  const [showTimestamps, setShowTimestamps] = useState(timestamps);
+  const [terminalHeight, setTerminalHeight] = useState(0);
+
+  const showProgressBar = !pipelineState;
+  const showInstructions = interactive || !pipelineState;
+
+  const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);
+
+  const instructions = [
+    '← → switch job',
+    activeJob && '↑ ↓ scroll',
+    pipelineState && 'e exit',
+    activeJob && 'l copy logs',
+    activeJob && 'q quit',
+    interactive && 'r repeat',
+    !pipelineState && 's skip',
+    activeJob && 't timestamps',
+    activeJob && '+ - size',
+  ]
+    .filter((a): a is string => Boolean(a))
+    .join(' | ');
+
+  const additionalOutput = useCallback(
+    () =>
+      renderToString(
+        <>
+          {/* Print failed jobs to the console after exiting the interactive render process */}
+          {jobStates
+            .filter((a) => a.status === 'error')
+            .toSorted((a, b) => a.id.localeCompare(b.id))
+            .map((job) => (
+              <Box key={job.id} flexDirection="column">
+                <Text dimColor>{'─'.repeat(columns)}</Text>
+                <Text color={statusColor[job.status]}>{createJobStateDisplayName(job)}</Text>
+                <Text dimColor>{'─'.repeat(columns)}</Text>
+                {job.logs.map((log, i) => (
+                  <RunJobLog key={i} log={log} />
+                ))}
+              </Box>
+            ))}
+          {/* Print status at the end in case the terminal overflows which hides the status */}
+          {/* Print stage status to the console after exiting the interactive render process */}
+          {fullscreen && <RunPipelineStatus jobs={jobStates} stages={stageStates} />}
+        </>,
+        { columns: process.stdout.columns },
+      ),
+    [columns, fullscreen, jobStates, stageStates],
+  );
+
+  const exitView = useCallback(() => {
+    switch (pipelineState) {
+      case 'success':
+      case 'warning':
+        exit({ additionalOutput, exitCode: 0 } satisfies CommandReturnValue);
+        return;
+      case 'error':
+        exit({ additionalOutput, exitCode: 1 } satisfies CommandReturnValue);
+        return;
+      default:
+      // Do nothing
+    }
+  }, [additionalOutput, exit, pipelineState]);
+
+  useInput((input, key) => {
+    const jobsSorted = jobStates.toSorted((a, b) => a.id.localeCompare(b.id));
+    if (key.leftArrow || key.rightArrow) {
+      setActiveJobTracker((prev) => {
+        // Return nothing if there are no jobs
+        if (jobsSorted.length === 0) return undefined;
+        // Return either the first element or find the last one and then go to the next one
+        const previousIndex = jobsSorted.findIndex((a) => a.id === prev?.id);
+        let id: string;
+        if (previousIndex === -1) {
+          // If there are any currently relevant active jobs go to the first/last one of them initally
+          const relevantActiveJobs = jobsSorted.filter(
+            (a) => a.status === 'error' || a.status === 'warning' || a.status === 'running',
+          );
+          if (relevantActiveJobs.length > 0) {
+            id = key.leftArrow ? relevantActiveJobs.slice(-1)[0].id : relevantActiveJobs[0].id;
+          } else {
+            // If no relevant jobs exist go to the first/last active job
+            const index = key.leftArrow ? jobsSorted.length - 1 : 0;
+            id = jobsSorted[index].id;
+          }
+        } else {
+          const index = (previousIndex + (key.leftArrow ? -1 : 1) + jobsSorted.length) % jobsSorted.length;
+          id = jobsSorted[index].id;
+        }
+        return { id };
+      });
+    }
+    // Press r to restart
+    if (input === 'r') {
+      logger.debug(`User pressed ${input} to restart the pipeline`);
+      reset();
+    }
+    // Press s to skip
+    if (input === 's') {
+      logger.debug(`User pressed ${input} to skip the pipeline`);
+      const exitCode = 0;
+      exit({
+        additionalOutput: () =>
+          renderToString(<ManualExit message="Pipeline was manually skipped" exitCode={exitCode} />, {
+            columns: process.stdout.columns,
+          }),
+        exitCode,
+      } satisfies CommandReturnValue);
+    }
+    if (input.toLowerCase() === 'l' && activeJob) {
+      logger.debug(`User pressed ${input} to copy the current logs`);
+      copyLogs(activeJob, showTimestamps, input === 'l');
+    }
+    if (input === 't') {
+      logger.debug(`User pressed ${input} to toggle timestamps in terminal`);
+      setShowTimestamps((prev) => !prev);
+    }
+    if (input === '+' || input === '-') {
+      logger.debug(`User pressed ${input} to change the terminal size`);
+      setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
+    }
+    if (input === 'e' && pipelineState) {
+      logger.debug(`User pressed ${input} to exit`);
+      exitView();
+    }
+  });
+
+  useEffect(() => {
+    // If no job was selected and the pipeline has failed automatically select the first failed job
+    if (pipelineState && interactive && activeJobTracker === undefined) {
+      switch (pipelineState) {
+        case 'warning':
+        case 'error':
+          for (const job of jobStates.toSorted((a, b) => a.id.localeCompare(b.id))) {
+            if (job.status === pipelineState) {
+              // TODO Fix later
+              // oxlint-disable-next-line react/set-state-in-effect
+              setActiveJobTracker({ id: job.id });
+              break;
+            }
+          }
+          break;
+      }
+    }
+  }, [activeJobTracker, interactive, jobStates, pipelineState]);
+
+  useEffect(() => {
+    // Exit if pipeline has finished and interactive does not prevent it
+    switch (pipelineState) {
+      case 'success':
+        if (interactive === true) {
+          return;
+        }
+        exitView();
+      case 'error':
+        if (interactive === true || interactive === 'error') {
+          return;
+        }
+        exitView();
+        break;
+      case 'warning':
+        if (interactive === true || interactive === 'warning' || interactive === 'error') {
+          return;
+        }
+        exitView();
+        break;
+    }
+  }, [exitView, interactive, pipelineState]);
+
+  return (
+    <Box flexDirection="column">
+      {/* Progress bar */}
+      {showProgressBar && (
+        <Box width={columns}>
+          <ThemeProvider theme={progressBarTheme}>
+            <ProgressBar
+              value={
+                jobStates.length === 0
+                  ? 0
+                  : jobStates.map((job) => job.progress).reduce((sum, curr) => sum + curr) / jobStates.length
+              }
+            />
+          </ThemeProvider>
+        </Box>
+      )}
+      {/* Stages & Jobs */}
+      <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
+
+      {/* Divider and instructions */}
+      {showInstructions && (
+        <Box flexDirection="column">
+          <Text dimColor>{'─'.repeat(columns)}</Text>
+          <Text dimColor>{instructions}</Text>
+        </Box>
+      )}
+
+      {/* Current job's log area */}
+      {activeJob && (
+        <RunJobDetails
+          activeJob={activeJob}
+          // Remove 2 lines because this was needed on my machine for no specific reason :)
+          heightView={
+            stageStates.length +
+            (showInstructions ? 2 : 0) +
+            (showProgressBar ? 1 : 0) +
+            (fullscreen ? 0 : 2) +
+            terminalHeight
+          }
+          showTimestamps={showTimestamps}
+        />
+      )}
+    </Box>
+  );
+}

@@ -2,7 +2,7 @@ import { bunPluginPino } from 'bun-plugin-pino';
 import type { PluginBuild } from 'esbuild';
 
 import pkg from './package.json' with { type: 'json' };
-import { name } from './src/constants/info.js';
+import { name } from './src/core/info/index.js';
 
 // Create a binary
 
@@ -43,10 +43,10 @@ for (const config of [
 ])
   await Bun.build({
     define: {
-      __WORKER_PATH__: './worker/worker.js',
+      __WORKER_PATH__: './workers/worker.js',
       'process.env.NODE_ENV': '"production"',
     },
-    entrypoints: ['./src/cli.tsx', './src/worker/worker.ts'],
+    entrypoints: ['./src/main.tsx', './src/workers/worker.ts'],
     plugins: [
       bunPluginPino({
         transports: ['pino-pretty', 'pino/file'],
