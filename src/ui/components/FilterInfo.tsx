@@ -1,5 +1,6 @@
 import { Badge } from '@inkjs/ui';
 import { Box, Text, useWindowSize } from 'ink';
+import { useTranslation } from 'react-i18next';
 
 import type { CommandOptionsFilter } from '#local-ci/cli/index.js';
 import { isLabel, isNotALabel } from '#local-ci/core/config/updateConfig.js';
@@ -8,6 +9,7 @@ import { colors } from '#local-ci/ui/theme/index.js';
 type FilterInfoProps = CommandOptionsFilter;
 
 export const FilterInfo = ({ also, only, skip }: FilterInfoProps) => {
+  const { t } = useTranslation();
   const { columns } = useWindowSize();
   const onlySorted = only?.toSorted((a, b) => a.localeCompare(b));
   const skipSorted = skip?.toSorted((a, b) => a.localeCompare(b));
@@ -17,7 +19,7 @@ export const FilterInfo = ({ also, only, skip }: FilterInfoProps) => {
     <Box flexDirection="column">
       {onlySorted && onlySorted.length > 0 && (
         <Box flexDirection="row" columnGap={1}>
-          <Text>Only run:</Text>
+          <Text>{t('filter-info-only-run')}</Text>
           {onlySorted.filter(isNotALabel).map((a, index) => (
             <Badge key={index} color={colors.filter.only}>
               <Text>{a}</Text>
@@ -32,7 +34,7 @@ export const FilterInfo = ({ also, only, skip }: FilterInfoProps) => {
       )}
       {skipSorted && skipSorted.length > 0 && (
         <Box flexDirection="row" columnGap={1}>
-          <Text>Skip:{' '.repeat(4)}</Text>
+          <Text>{t('filter-info-skip')}</Text>
           {skipSorted.filter(isNotALabel).map((a, index) => (
             <Badge key={index} color={colors.filter.skip}>
               <Text>{a}</Text>
@@ -47,7 +49,7 @@ export const FilterInfo = ({ also, only, skip }: FilterInfoProps) => {
       )}
       {alsoSorted && alsoSorted.length > 0 && (
         <Box flexDirection="row" columnGap={1}>
-          <Text>Also run:</Text>
+          <Text>{t('filter-info-also-run')}</Text>
           {alsoSorted.filter(isNotALabel).map((a, index) => (
             <Badge key={index} color={colors.filter.also}>
               <Text>{a}</Text>

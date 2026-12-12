@@ -1,26 +1,34 @@
 import pino, { type LevelWithSilent } from 'pino';
 
-import { PRODUCTION } from '#local-ci/env.js';
-
-export const createLogger = (file?: string, logLevel: LevelWithSilent = 'silent') => {
+export const createLogger = (
+  file?: string,
+  logLevelConsole: LevelWithSilent = 'silent',
+  logLevelFile: LevelWithSilent = 'silent',
+) => {
+  const globalLevel = [logLevelConsole, logLevelFile].reduce(
+    (lowest, current) => (pino.levels.values[current] < pino.levels.values[lowest] ? current : lowest),
+    'silent',
+  );
   return pino({
-    level: logLevel,
+    level: globalLevel,
     transport: {
       targets: [
         // Console output
         {
-          level: 'warn',
-          options: { destination: 1 }, // 1 represents STDOUT
-          target: PRODUCTION ? 'pino/file' : 'pino-pretty',
-        },
+          level: logLevelConsole,
+          options: {
+            destination: 2, // 1 STDOUT, 2 STDERR
+          },
+          target: 'pino-pretty',
+        } as const,
         // Optional file output (JSON format)
         ...(file
           ? [
               {
-                level: 'debug',
+                level: logLevelFile,
                 options: { destination: file, mkdir: true },
                 target: 'pino/file',
-              },
+              } as const,
             ]
           : []),
       ],

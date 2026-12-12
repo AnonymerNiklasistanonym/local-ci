@@ -84,7 +84,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
     }
   }
 
-  if (mode === 'hook') {
+  if (mode === 'hooks') {
     return <GitHookInstallerView configFile={configFile} logger={logger} {...other} />;
   }
 
