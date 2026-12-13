@@ -10,5 +10,14 @@
   "instructions-terminal-height": "Höhe",
   "instructions-terminal-logs-scroll": "Logs scrollen",
   "instructions-terminal-logs-toggle-timestamps": "Logzeiten",
-  "instructions-terminal-restart-job": "Job neustarten"
+  "instructions-terminal-restart-job": "Job neustarten",
+  "message-pipeline-manual-exit": "Pipeline wurde manuell beendet",
+  "message-pipeline-state": {
+    "success": "Erfolgreich",
+    "warning": "Warnungen",
+    "error": "Fehler",
+    "running": "Laufend"
+  },
+  "message-pipeline-state-title": "Pipelinezustand:",
+  "message-pipeline-exit-code": "Exit-Code:"
 }

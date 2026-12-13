@@ -1,8 +1,6 @@
 {
   "type": "object",
-  "required": [
-    "pipeline"
-  ],
+  "required": ["pipeline"],
   "properties": {
     "$schema": {
       "type": "string"
@@ -13,9 +11,7 @@
     },
     "pipeline": {
       "type": "object",
-      "required": [
-        "stages"
-      ],
+      "required": ["stages"],
       "properties": {
         "name": {
           "type": "string",
@@ -25,9 +21,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "jobs"
-            ],
+            "required": ["jobs"],
             "properties": {
               "explicit": {
                 "type": "boolean",
@@ -37,9 +31,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": [
-                    "commands"
-                  ],
+                  "required": ["commands"],
                   "properties": {
                     "allowedToFail": {
                       "anyOf": [
@@ -81,10 +73,7 @@
                                 },
                                 {
                                   "type": "object",
-                                  "required": [
-                                    "run",
-                                    "shell"
-                                  ],
+                                  "required": ["run", "shell"],
                                   "properties": {
                                     "run": {
                                       "anyOf": [
@@ -158,10 +147,7 @@
                                   },
                                   {
                                     "type": "object",
-                                    "required": [
-                                      "run",
-                                      "shell"
-                                    ],
+                                    "required": ["run", "shell"],
                                     "properties": {
                                       "run": {
                                         "anyOf": [
@@ -243,10 +229,7 @@
                                     },
                                     {
                                       "type": "object",
-                                      "required": [
-                                        "run",
-                                        "shell"
-                                      ],
+                                      "required": ["run", "shell"],
                                       "properties": {
                                         "run": {
                                           "anyOf": [
@@ -320,10 +303,7 @@
                                       },
                                       {
                                         "type": "object",
-                                        "required": [
-                                          "run",
-                                          "shell"
-                                        ],
+                                        "required": ["run", "shell"],
                                         "properties": {
                                           "run": {
                                             "anyOf": [
@@ -402,10 +382,7 @@
                                     },
                                     {
                                       "type": "object",
-                                      "required": [
-                                        "run",
-                                        "shell"
-                                      ],
+                                      "required": ["run", "shell"],
                                       "properties": {
                                         "run": {
                                           "anyOf": [
@@ -479,10 +456,7 @@
                                       },
                                       {
                                         "type": "object",
-                                        "required": [
-                                          "run",
-                                          "shell"
-                                        ],
+                                        "required": ["run", "shell"],
                                         "properties": {
                                           "run": {
                                             "anyOf": [
@@ -561,10 +535,7 @@
                                     },
                                     {
                                       "type": "object",
-                                      "required": [
-                                        "run",
-                                        "shell"
-                                      ],
+                                      "required": ["run", "shell"],
                                       "properties": {
                                         "run": {
                                           "anyOf": [
@@ -638,10 +609,7 @@
                                       },
                                       {
                                         "type": "object",
-                                        "required": [
-                                          "run",
-                                          "shell"
-                                        ],
+                                        "required": ["run", "shell"],
                                         "properties": {
                                           "run": {
                                             "anyOf": [
@@ -720,10 +688,7 @@
                                     },
                                     {
                                       "type": "object",
-                                      "required": [
-                                        "run",
-                                        "shell"
-                                      ],
+                                      "required": ["run", "shell"],
                                       "properties": {
                                         "run": {
                                           "anyOf": [
@@ -797,10 +762,7 @@
                                       },
                                       {
                                         "type": "object",
-                                        "required": [
-                                          "run",
-                                          "shell"
-                                        ],
+                                        "required": ["run", "shell"],
                                         "properties": {
                                           "run": {
                                             "anyOf": [
@@ -921,9 +883,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "properties": {
           "also": {
             "type": "array",
@@ -980,9 +940,7 @@
                   },
                   {
                     "type": "object",
-                    "required": [
-                      "value"
-                    ],
+                    "required": ["value"],
                     "properties": {
                       "description": {
                         "type": "string"

@@ -33,7 +33,7 @@ export interface GenericViewProps {
 }
 
 export function App({ mode, config: configFile = `.${name}.json`, logger, only, also, skip, ...other }: AppProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { exit } = useApp();
   const [pipelineState, setPipelineState] = useState<PipelineState>();
   const [error, setError] = useState<Error | undefined>();
@@ -51,7 +51,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
       const exitCode = pipelineState === 'success' ? 0 : 1;
       const additionalOutput = () =>
         renderToString(
-          <ManualExit exitCode={exitCode} message="Pipeline was manually quit" pipelineState={pipelineState} />,
+          <ManualExit exitCode={exitCode} message={t('message-pipeline-manual-exit')} pipelineState={pipelineState} />,
           {
             columns: process.stdout.columns,
           },
