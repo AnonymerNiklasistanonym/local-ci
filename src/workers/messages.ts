@@ -1,9 +1,28 @@
-type WorkerLogTimestamp = string | undefined;
+type WorkerLogTimestamp = string;
+
+export type WorkerLogStdoutStderr = [WorkerLogTimestamp, 'stdout' | 'stderr', string];
+// Include the shell if one was used
+export type WorkerLogCmd = [
+  WorkerLogTimestamp,
+  'command',
+  string,
+  (
+    | {
+        file: string;
+        args: string[];
+        name: string;
+      }
+    | undefined
+  ),
+];
+type WorkerLogCmdStatus = [WorkerLogTimestamp, 'command:status', { exitCode?: number; error?: string; timeMs: number }];
 
 /** The data structure for logs from the worker */
 export type WorkerLog =
-  | [WorkerLogTimestamp, 'stdout' | 'stderr' | 'command', string]
-  | [WorkerLogTimestamp, 'command:status', { exitCode?: number; error?: string; timeMs: number }];
+  | WorkerLogStdoutStderr
+  // Include the shell if one was used
+  | WorkerLogCmd
+  | WorkerLogCmdStatus;
 
 /** Messages sent from Worker to main thread */
 export type WorkerMessage =
@@ -13,16 +32,22 @@ export type WorkerMessage =
   | { type: 'start:command'; jobId: string; command: string | string[]; indexCommand: number }
   // A command resulted in stdout/stderr output
   | {
-      type: 'stdout' | 'stderr' | 'command';
+      type: 'stdout' | 'stderr';
       jobId: string;
       indexCommand: number;
-      text: string;
+      log: WorkerLogStdoutStderr;
+    }
+  | {
+      type: 'command';
+      jobId: string;
+      indexCommand: number;
+      log: WorkerLogCmd;
     }
   | {
       type: 'command:status';
       jobId: string;
       indexCommand: number;
-      data: { exitCode: number; timeMs: number };
+      log: WorkerLogCmdStatus;
     }
   // There was an error while running the command
   | { type: 'error'; jobId: string; indexCommand?: number; text: string }

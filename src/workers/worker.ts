@@ -1,48 +1,52 @@
 #!/usr/bin/env node
 
-import { spawn } from 'child_process';
-import { appendFileSync } from 'fs';
+// TODO Windows execution blocks
+
+import { spawn, type StdioOptions } from 'child_process';
+import { appendFile } from 'fs/promises';
 import { parentPort, threadId, workerData } from 'worker_threads';
 
 import { stamp } from 'liepoch';
 
 import type { WorkerData } from './data.js';
-import type { WorkerLog, WorkerMessage } from './messages.js';
+import type { WorkerLog, WorkerLogCmd, WorkerLogStdoutStderr, WorkerMessage } from './messages.js';
+import { SHELLS } from './shells.js';
+
+const WAIT_FOR_HOST_TRIGGER = false;
 
 // Get data with which the worker is started
-const { commands, cwd, jobId, logFile } = workerData as WorkerData;
+const { allowedToFail, commands, cwd, jobId, logFile } = workerData as WorkerData;
 
-const log = (tag: string, extra?: unknown) => {
+const log = async (tag: string, extra?: unknown) => {
   if (!logFile) return;
   const line =
     `[${new Date().toISOString()}] [thread ${threadId}] [pid ${process.pid}] ${tag}` +
     (extra !== undefined ? ` ${JSON.stringify(extra)}` : '') +
     '\n';
   try {
-    appendFileSync(logFile, line);
+    await appendFile(logFile, line);
   } catch {
     // don't let logging errors stop the worker
   }
 };
 
-// Wait to be triggered before starting
-log('wait for host message', workerData);
+log('worker was spawned', workerData);
 
-const send = (msg: WorkerMessage) => {
-  log('send message', msg);
+const send = async (msg: WorkerMessage) => {
+  await log('send message', msg);
   parentPort!.postMessage(msg, {});
 };
 
-parentPort!.once('message', async (msgHost) => {
-  log('received host message', msgHost);
+const main = async () => {
   send({ jobId, threadId, type: 'start' });
   const startedAt = performance.now();
   const logs: WorkerLog[] = [];
 
   try {
     let indexCommand = 0;
-    let currentExitCode: number | null = 0;
+    let finalExitCode: number | null = 0;
     for (const command of Array.isArray(commands) ? commands : [commands]) {
+      let currentExitCode: number | null = 0;
       indexCommand++;
 
       let file: string;
@@ -57,67 +61,132 @@ parentPort!.once('message', async (msgHost) => {
       // TODO use shell
       // const _parsedShell = typeof command !== 'string' && 'shell' in command ? command.shell : undefined;
 
+      const shellKind =
+        typeof command === 'object' && command !== null && 'shell' in command ? command.shell : 'default';
+      const {
+        file: fileShell,
+        flag: flagShell,
+        args: argsShell,
+      } = shellKind !== 'default'
+        ? SHELLS[shellKind as keyof typeof SHELLS]
+        : {
+            args: [],
+            file: 'none',
+            flag: 'none',
+          };
+
       if (typeof parsedCommand === 'string') {
-        // Shell mode: pass the whole string, let the shell parse it
-        file = parsedCommand;
-        args = [];
-        shell = true;
-        logsCommand.push([stamp(), 'command', parsedCommand]);
+        if (shellKind === 'default') {
+          file = parsedCommand;
+          args = [];
+          // Pass the whole string, let the shell parse it
+          shell = true;
+        } else if (shellKind in SHELLS) {
+          // Select a custom shell
+          file = fileShell;
+          args = [...(argsShell ?? []), flagShell, parsedCommand];
+          // switch to argv mode: already split, no shell
+          shell = false;
+        } else {
+          // TODO Add in the future
+          throw Error('Custom shells are not yet supported');
+        }
       } else if (Array.isArray(parsedCommand)) {
-        // argv mode: already split, no shell
         [file, ...args] = parsedCommand;
-        shell = false;
-        logsCommand.push([stamp(), 'command', parsedCommand.join(' ')]);
+
+        if (shellKind === 'default') {
+          [file, ...args] = parsedCommand;
+          // argv mode: already split, no shell
+          shell = false;
+        } else if (shellKind in SHELLS) {
+          // Select a custom shell
+          file = fileShell;
+          args = [...(argsShell ?? []), flagShell, ...parsedCommand];
+          // switch to argv mode: already split, no shell
+          shell = false;
+        } else {
+          // TODO Add in the future
+          throw Error('Custom shells are not yet supported');
+        }
       } else {
         throw Error("Command can't be parsed");
       }
-      send({
+      const logMsgCmd: WorkerLogCmd = [
+        stamp(),
+        'command',
+        typeof parsedCommand === 'string' ? parsedCommand : parsedCommand.join(' '),
+        shellKind === 'default'
+          ? undefined
+          : { args: [...(argsShell ?? []), flagShell], file: fileShell, name: shellKind },
+      ];
+      logsCommand.push(logMsgCmd);
+      await send({
         indexCommand,
         jobId,
-        text: typeof parsedCommand === 'string' ? parsedCommand : parsedCommand.join(' '),
+        log: logMsgCmd,
         type: 'command',
       });
 
+      await send({
+        command: parsedCommand,
+        indexCommand,
+        jobId,
+        type: 'start:command',
+      });
+
+      const env: NodeJS.ProcessEnv = {
+        ...process.env, // Keep existing environment variables (default behavior)
+        CLICOLOR_FORCE: '1', // Force color output (fallow)
+        // COLUMNS: '120', // Size of the output
+        FORCE_COLOR: '1', // Force color output (vite)
+      } as const;
+      /**
+       * Capture output without input: The index corresponds to the child process's standard streams:
+       * - 0: stdin (ignore = Child receives no input)
+       * - 1: stdout (pipe = Capture standard output)
+       * - 2: stderr (pipe = Capture error output)
+       */
+      const stdio: StdioOptions = ['ignore', 'pipe', 'pipe'] as const;
+
+      await log('spawn command', { args, cwd, file, shell, shellKind });
       currentExitCode = await new Promise<number>((resolve) => {
-        send({
-          command: parsedCommand,
-          indexCommand,
-          jobId,
-          type: 'start:command',
-        });
         const child = spawn(file, args, {
           cwd,
-          env: {
-            ...process.env, // Keep existing environment variables (default behavior)
-            CLICOLOR_FORCE: '1', // Force color output (fallow)
-            // COLUMNS: '120', // Size of the output
-            FORCE_COLOR: '1', // Force color output (vite)
-          },
+          env,
           shell,
-          stdio: ['ignore', 'pipe', 'pipe'],
+          stdio,
         });
 
-        child.stdout.on('data', (d: Buffer) => {
-          logsCommand.push([stamp(), 'stdout', d.toString()]);
-          send({
+        if (child.stdout === null) {
+          throw Error('spawned process stdout was null');
+        }
+        if (child.stderr === null) {
+          throw Error('spawned process stderr was null');
+        }
+
+        child.stdout.on('data', async (d: Buffer) => {
+          const logMsg: WorkerLogStdoutStderr = [stamp(), 'stdout', d.toString()];
+          logsCommand.push(logMsg);
+          await send({
             indexCommand,
             jobId,
-            text: d.toString(),
+            log: logMsg,
             type: 'stdout',
           });
         });
-        child.stderr.on('data', (d: Buffer) => {
-          logsCommand.push([stamp(), 'stderr', d.toString()]);
-          send({
+        child.stderr.on('data', async (d: Buffer) => {
+          const logMsg: WorkerLogStdoutStderr = [stamp(), 'stderr', d.toString()];
+          logsCommand.push(logMsg);
+          await send({
             indexCommand,
             jobId,
-            text: d.toString(),
+            log: logMsg,
             type: 'stderr',
           });
         });
 
-        child.on('error', (err) => {
-          send({
+        child.on('error', async (err) => {
+          await send({
             indexCommand,
             jobId,
             text: err.message,
@@ -128,7 +197,7 @@ parentPort!.once('message', async (msgHost) => {
             'command:status',
             { error: err.message, timeMs: performance.now() - startedAtCommand },
           ] as WorkerLog);
-          send({
+          await send({
             code: 1,
             indexCommand,
             jobId,
@@ -140,13 +209,13 @@ parentPort!.once('message', async (msgHost) => {
           resolve(1);
         });
 
-        child.on('close', (code) => {
+        child.on('close', async (code) => {
           logsCommand.push([
             stamp(),
             'command:status',
             { exitCode: code ?? 0, timeMs: performance.now() - startedAtCommand },
           ]);
-          send({
+          await send({
             code: code ?? 0,
             indexCommand,
             jobId,
@@ -160,9 +229,15 @@ parentPort!.once('message', async (msgHost) => {
       });
       logs.push(...logsCommand);
 
+      // Make sure that a bad final exit code is not being changed to a good exit code
+      // TODO Maybe change the API to have a return value with multiple exit codes?
+      if (finalExitCode === 0) {
+        finalExitCode = currentExitCode;
+      }
+
       // Abort command execution if a command does not exit with success
-      if (currentExitCode !== 0) {
-        send({
+      if (currentExitCode !== 0 && allowedToFail !== 'subcommands') {
+        await send({
           code: currentExitCode,
           jobId,
           logs,
@@ -172,8 +247,8 @@ parentPort!.once('message', async (msgHost) => {
         return;
       }
     }
-    send({
-      code: currentExitCode,
+    await send({
+      code: finalExitCode,
       jobId,
       logs,
       timeWorkerMs: performance.now() - startedAt,
@@ -181,12 +256,12 @@ parentPort!.once('message', async (msgHost) => {
     });
     log('done');
   } catch (err) {
-    send({
+    await send({
       jobId,
       text: err instanceof Error ? err.message : JSON.stringify(err),
       type: 'error',
     });
-    send({
+    await send({
       code: -1,
       jobId,
       logs,
@@ -194,8 +269,21 @@ parentPort!.once('message', async (msgHost) => {
       type: 'done',
     });
   }
-});
+};
 
-process.on('exit', (code) => {
-  send({ code, jobId, type: 'exit' });
+if (WAIT_FOR_HOST_TRIGGER) {
+  // Wait to be triggered before starting
+  await log('wait for host message');
+
+  parentPort!.once('message', async (msgHost) => {
+    await log('received host message', msgHost);
+    await main();
+  });
+} else {
+  await main();
+}
+
+process.on('exit', async (code) => {
+  await send({ code, jobId, type: 'exit' });
+  await log('worker exit', { code });
 });

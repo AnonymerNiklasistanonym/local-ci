@@ -1,9 +1,5 @@
 import { unpack } from 'liepoch';
 
-// 12 for the timestamp and 3 for the logical labels
-// (assuming #99 is the maximum label even though it can go to 65535)
-export const HUMAN_TIMESTAMP_LENGTH = 17;
-
 /**
  * Render the timestamp from the liepoch string as a short, readable label
  * @param timestamp Timestamp from liepoch
@@ -19,5 +15,6 @@ export const humanTimestamp = (timestamp: string) => {
   const label = `${hh}:${mm}:${ss}.${ms}`;
   // Logical label in case multiple events happen in the same ms
   const suffix = logical > 0 ? `#${logical}` : '';
+  // Pad it to an additional length of 3 for logical labels
   return (label + suffix).padEnd(label.length + 3, ' ');
 };

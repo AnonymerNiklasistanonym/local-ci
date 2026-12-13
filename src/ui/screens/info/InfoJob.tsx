@@ -59,6 +59,7 @@ export const InfoJob = ({ indexStage, indexJob, job, preset }: InfoJobProps) => 
             {typeof command === 'object' && 'run' in command && (
               <>
                 <Text dimColor>$ {command.run}</Text>
+                {/* TODO Add actual shell arguments here */}
                 <Badge color={'blue'}>{command.shell}</Badge>
               </>
             )}

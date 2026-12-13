@@ -34,7 +34,9 @@ export const createWorkerJob = (
   new Promise<CreateWorkerJobResult>((resolve, reject) => {
     const worker = createWorker(
       {
+        allowedToFail: job.allowedToFail,
         commands: getPlatformCommands(job.commands),
+        cwd: job.cwd,
         jobId: job.id,
         logFile,
       },

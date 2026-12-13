@@ -29,6 +29,7 @@ export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
       const workers = workersRef.current;
 
       (async () => {
+        setPipelineState('running');
         let pipelineStatus: PipelineState = 'success';
         // Create workers for each stage
         let indexStage = 0;

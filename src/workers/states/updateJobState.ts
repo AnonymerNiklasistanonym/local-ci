@@ -40,20 +40,25 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
     logger.debug({ jobId: job.id, msg }, 'worker started with command');
     return { ...jobState };
   }
-  if (msg.type === 'command' || msg.type === 'stdout' || msg.type === 'stderr') {
+  if (msg.type === 'stdout' || msg.type === 'stderr') {
     logger.debug({ jobId: job.id, msg });
     return {
       ...jobState,
-      // TODO Add timestamp
-      logs: [...jobState.logs, [undefined, msg.type, msg.text]],
+      logs: [...jobState.logs, msg.log],
+    };
+  }
+  if (msg.type === 'command') {
+    logger.debug({ jobId: job.id, msg });
+    return {
+      ...jobState,
+      logs: [...jobState.logs, msg.log],
     };
   }
   if (msg.type === 'command:status') {
     logger.debug({ jobId: job.id, msg });
     return {
       ...jobState,
-      // TODO Add timestamp
-      logs: [...jobState.logs, [undefined, msg.type, msg.data]],
+      logs: [...jobState.logs, msg.log],
     };
   }
   if (msg.type === 'done:command') {

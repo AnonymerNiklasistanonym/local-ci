@@ -78,7 +78,7 @@ export function RunView({
   // Remove 2 lines because this was needed on my machine for no specific reason :)
   const [terminalHeight, setTerminalHeight] = useState(fullscreen ? 0 : 2);
 
-  const showProgressBar = !pipelineState;
+  const showProgressBar = pipelineState === 'running';
   const showInstructions = interactive || !pipelineState;
 
   const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);

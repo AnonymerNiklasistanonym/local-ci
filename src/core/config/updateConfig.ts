@@ -8,7 +8,9 @@ import type { InternalJob, InternalStage } from './pipeline/pipeline.js';
 import type { Stage } from './pipeline/stage/stage.js';
 import { resolvePlatformCommands } from './variableResolver.js';
 
-export const LABEL_PREFIX = ':';
+// TODO Implement name base filtering like label or job name
+const STAGE_PREFIX = '#';
+const LABEL_PREFIX = ':';
 
 export const isLabel = (a: string) => a.startsWith(LABEL_PREFIX);
 export const isNotALabel = (a: string) => !isLabel(a);
@@ -20,14 +22,17 @@ const filterStage = (stage: Stage, { also, skip }: CommandOptionsFilter): boolea
   const skipLabels = skip?.filter((a) => a.startsWith(LABEL_PREFIX));
   const skipLabel = stage.labels?.some((label) => skipLabels?.includes(LABEL_PREFIX + label));
 
+  const skipStages = skip?.filter((a) => a.startsWith(STAGE_PREFIX));
+  const skipStage = stage.name && skipStages?.includes(`${STAGE_PREFIX}${stage.name}`);
+
   // TODO Other cases
 
-  if (stage.explicit) {
+  if (stage.optional) {
     if (!allowLabel) {
       return false;
     }
   }
-  if (skipLabel) {
+  if (skipLabel || skipStage) {
     return false;
   }
   return true;
@@ -40,6 +45,9 @@ const filterJob = (job: Job, { also, skip }: CommandOptionsFilter): boolean => {
   const skipLabels = skip?.filter((a) => a.startsWith(LABEL_PREFIX));
   const skipLabel = job.labels?.some((label) => skipLabels?.includes(LABEL_PREFIX + label));
 
+  const skipJobs = skip?.filter((a) => !a.startsWith(STAGE_PREFIX) && !a.startsWith(LABEL_PREFIX));
+  const skipJob = job.name && skipJobs?.includes(job.name);
+
   // TODO Other cases
 
   if (job.optional) {
@@ -47,7 +55,7 @@ const filterJob = (job: Job, { also, skip }: CommandOptionsFilter): boolean => {
       return false;
     }
   }
-  if (skipLabel) {
+  if (skipLabel || skipJob) {
     return false;
   }
   return true;

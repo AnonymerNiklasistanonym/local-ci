@@ -5,11 +5,6 @@ import { JobT } from '../job/job.js';
 //#region Stage
 export const StageT = Type.Object(
   {
-    explicit: Type.Optional(
-      Type.Boolean({
-        description: 'Only run this stage if explicitly requested',
-      }),
-    ),
     jobs: Type.Array(JobT),
     labels: Type.Optional(
       Type.Array(
@@ -24,6 +19,11 @@ export const StageT = Type.Object(
       }),
     ),
     name: Type.Optional(Type.String({ description: 'The name of the stage' })),
+    optional: Type.Optional(
+      Type.Boolean({
+        description: 'Only run this stage if explicitly requested',
+      }),
+    ),
   },
   {
     additionalProperties: false,

@@ -50,7 +50,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
         exit({ exitCode: 0 } satisfies CommandReturnValue);
       }
       // Close with error in case this is part of a git hook
-      const exitCode = pipelineState === 'success' ? 0 : 1;
+      const exitCode = pipelineState === 'success' || pipelineState === 'warning' ? 0 : 1;
       const additionalOutput = () =>
         renderToString(
           <ManualExit exitCode={exitCode} message={t('message-pipeline-manual-exit')} pipelineState={pipelineState} />,

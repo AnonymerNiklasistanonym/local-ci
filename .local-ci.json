@@ -101,6 +101,38 @@
             "commands": [["npm", "pack"]]
           }
         ]
+      },
+      {
+        "name": "shells",
+        "jobs": [
+          {
+            "name": "pwsh",
+            "commands": [
+              {
+                "run": ["Write-Host", "Hello World"],
+                "shell": "pwsh"
+              }
+            ]
+          },
+          {
+            "name": "node",
+            "commands": [
+              {
+                "run": "console.log('Hello World')",
+                "shell": "node"
+              }
+            ]
+          },
+          {
+            "name": "python",
+            "commands": [
+              {
+                "run": "print('Hello World')",
+                "shell": "python"
+              }
+            ]
+          }
+        ]
       }
     ]
   }
