@@ -12,8 +12,9 @@ import type { GenericViewProps } from '#local-ci/ui/App.js';
 import { ManualExit } from '#local-ci/ui/components/ManualExit.js';
 import { statusColor } from '#local-ci/ui/constants/status.js';
 import { progressBarTheme } from '#local-ci/ui/theme/index.js';
-import type { JobState } from '#local-ci/workers/states.js';
+import type { JobState, PipelineState } from '#local-ci/workers/states.js';
 
+import { Instructions } from './components/Instructions.js';
 import { createJobStateDisplayName, createJobStateInfo } from './helper/state.js';
 import { RunJobDetails } from './RunJobDetails.js';
 import { RunJobLog } from './RunJobLog.js';
@@ -22,6 +23,7 @@ import { useJobs } from './useJobs.js';
 
 interface RunViewProps extends GenericViewProps {
   renderAsString?: boolean;
+  setPipelineState: (pipelineState: PipelineState) => void;
 }
 
 const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true) => {
@@ -54,33 +56,20 @@ const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols 
   );
 };
 
-export function RunView({ config, fullscreen, interactive, logger, timestamps }: RunViewProps) {
+export function RunView({ config, fullscreen, interactive, logger, setPipelineState, timestamps }: RunViewProps) {
   const { columns } = useWindowSize();
   const { pipelineState, stageStates, jobStates, reset } = useJobs({ logger, stages: config.pipeline.stages });
   const { exit } = useApp();
 
   const [activeJobTracker, setActiveJobTracker] = useState<{ id: string } | undefined>(undefined);
   const [showTimestamps, setShowTimestamps] = useState(timestamps);
-  const [terminalHeight, setTerminalHeight] = useState(0);
+  // Remove 2 lines because this was needed on my machine for no specific reason :)
+  const [terminalHeight, setTerminalHeight] = useState(fullscreen ? 0 : 2);
 
   const showProgressBar = !pipelineState;
   const showInstructions = interactive || !pipelineState;
 
   const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);
-
-  const instructions = [
-    '← → switch job',
-    activeJob && '↑ ↓ scroll',
-    pipelineState && 'e exit',
-    activeJob && 'l copy logs',
-    activeJob && 'q quit',
-    interactive && 'r repeat',
-    !pipelineState && 's skip',
-    activeJob && 't timestamps',
-    activeJob && '+ - size',
-  ]
-    .filter((a): a is string => Boolean(a))
-    .join(' | ');
 
   const additionalOutput = useCallback(
     () =>
@@ -228,6 +217,11 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
     }
   }, [exitView, interactive, pipelineState]);
 
+  // Update external pipeline state
+  useEffect(() => {
+    setPipelineState(pipelineState);
+  }, [pipelineState, setPipelineState]);
+
   return (
     <Box flexDirection="column">
       {/* Progress bar */}
@@ -248,25 +242,16 @@ export function RunView({ config, fullscreen, interactive, logger, timestamps }:
       <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
 
       {/* Divider and instructions */}
-      {showInstructions && (
-        <Box flexDirection="column">
-          <Text dimColor>{'─'.repeat(columns)}</Text>
-          <Text dimColor>{instructions}</Text>
-        </Box>
-      )}
+      {showInstructions && <Instructions interactive={interactive} pipelineState={pipelineState} />}
 
       {/* Current job's log area */}
       {activeJob && (
         <RunJobDetails
           activeJob={activeJob}
-          // Remove 2 lines because this was needed on my machine for no specific reason :)
-          heightView={
-            stageStates.length +
-            (showInstructions ? 2 : 0) +
-            (showProgressBar ? 1 : 0) +
-            (fullscreen ? 0 : 2) +
-            terminalHeight
-          }
+          interactive={interactive}
+          pipelineState={pipelineState}
+          heightOffset={terminalHeight}
+          heightView={stageStates.length + (showInstructions ? 2 : 0) + (showProgressBar ? 1 : 0) + terminalHeight}
           showTimestamps={showTimestamps}
         />
       )}

@@ -1,0 +1,44 @@
+import { Box, Text, useWindowSize } from 'ink';
+import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { CommandOptions } from '#local-ci/cli/index.js';
+import type { PipelineState } from '#local-ci/workers/states.js';
+
+interface InstructionsProps {
+  interactive: CommandOptions['interactive'];
+  pipelineState?: PipelineState;
+}
+
+export function Instructions({ interactive, pipelineState }: InstructionsProps) {
+  const { columns } = useWindowSize();
+  const { t } = useTranslation();
+
+  const instructions = [
+    <Text key="switch-job" dimColor>
+      ← → {t('instructions-switch-job')}
+    </Text>,
+    <Text key="quit-application" dimColor>
+      q {t('instructions-quit-application')}
+    </Text>,
+    interactive && (
+      <Text key="restart-pipeline" dimColor>
+        r {t('instructions-restart-pipeline')}
+      </Text>
+    ),
+    !pipelineState && (
+      <Text key="skip-pipeline" dimColor>
+        s {t('instructions-skip-pipeline')}
+      </Text>
+    ),
+  ].filter(Boolean) as ReactElement[];
+
+  return (
+    <Box flexDirection="column">
+      <Text dimColor>{'─'.repeat(columns)}</Text>
+      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
+        {instructions}
+      </Box>
+    </Box>
+  );
+}

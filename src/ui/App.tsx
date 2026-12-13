@@ -2,19 +2,22 @@ import { Spinner } from '@inkjs/ui';
 import { Box, Text, renderToString, useApp, useInput } from 'ink';
 import type { Logger } from 'pino';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { CommandOptions, CommandReturnValue, Mode } from '#local-ci/cli/index.js';
 import type { InternalConfig } from '#local-ci/core/config/config.js';
 import { readConfigFile } from '#local-ci/core/config/readConfigFile.js';
 import { updateConfigFile } from '#local-ci/core/config/updateConfig.js';
 import { name } from '#local-ci/core/info/index.js';
+import { SUPPORTED_LANGUAGES } from '#local-ci/i18n/index.js';
+import type { PipelineState } from '#local-ci/workers/states.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
 import { ManualExit } from './components/ManualExit.js';
 import { ErrorView } from './screens/error/Error.js';
 import { GitHookInstallerView } from './screens/hook/GitHookInstallerView.js';
 import { InfoView } from './screens/info/InfoView.js';
-import { RunView } from './screens/main/RunView.js';
+import { RunView } from './screens/run/RunView.js';
 
 export interface AppProps extends CommandOptions {
   mode: Mode;
@@ -30,7 +33,9 @@ export interface GenericViewProps {
 }
 
 export function App({ mode, config: configFile = `.${name}.json`, logger, only, also, skip, ...other }: AppProps) {
+  const { i18n } = useTranslation();
   const { exit } = useApp();
+  const [pipelineState, setPipelineState] = useState<PipelineState>();
   const [error, setError] = useState<Error | undefined>();
   const [config, setConfig] = useState<InternalConfig>();
 
@@ -43,12 +48,22 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
         exit({ exitCode: 0 } satisfies CommandReturnValue);
       }
       // Close with error in case this is part of a git hook
-      const exitCode = 1;
+      const exitCode = pipelineState === 'success' ? 0 : 1;
       const additionalOutput = () =>
-        renderToString(<ManualExit message="Pipeline was manually quit" exitCode={exitCode} />, {
-          columns: process.stdout.columns,
-        });
+        renderToString(
+          <ManualExit exitCode={exitCode} message="Pipeline was manually quit" pipelineState={pipelineState} />,
+          {
+            columns: process.stdout.columns,
+          },
+        );
       exit({ additionalOutput, exitCode: 1 } satisfies CommandReturnValue);
+    }
+
+    if (input === 'z') {
+      const currentIndex = SUPPORTED_LANGUAGES.indexOf(i18n.language as (typeof SUPPORTED_LANGUAGES)[number]);
+      const nextLanguage = SUPPORTED_LANGUAGES[(currentIndex + 1) % SUPPORTED_LANGUAGES.length];
+
+      void i18n.changeLanguage(nextLanguage);
     }
   });
 
@@ -80,7 +95,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
       return <InfoView config={config} logger={logger} {...other} />;
     }
     if (mode === 'run') {
-      return <RunView config={config} logger={logger} {...other} />;
+      return <RunView config={config} logger={logger} setPipelineState={setPipelineState} {...other} />;
     }
   }
 
