@@ -1,14 +1,14 @@
 {
-    "filter-info-also-run": "Also run:",
-    "filter-info-only-run": "Only run:",
-    "filter-info-skip": "Skip:    ",
-    "instructions-quit-application": "quit",
-    "instructions-restart-pipeline": "restart",
-    "instructions-skip-pipeline": "skip",
-    "instructions-switch-job": "switch job",
-    "instructions-terminal-copy-logs": "copy logs",
-    "instructions-terminal-height": "height",
-    "instructions-terminal-logs-scroll": "scroll logs",
-    "instructions-terminal-logs-toggle-timestamps": "log time",
-    "instructions-terminal-restart-job": "restart job"
+  "filter-info-also-run": "Also run:",
+  "filter-info-only-run": "Only run:",
+  "filter-info-skip": "Skip:    ",
+  "instructions-quit-application": "quit",
+  "instructions-restart-pipeline": "restart",
+  "instructions-skip-pipeline": "skip",
+  "instructions-switch-job": "switch job",
+  "instructions-terminal-copy-logs": "copy logs",
+  "instructions-terminal-height": "height",
+  "instructions-terminal-logs-scroll": "scroll logs",
+  "instructions-terminal-logs-toggle-timestamps": "log time",
+  "instructions-terminal-restart-job": "restart job"
 }

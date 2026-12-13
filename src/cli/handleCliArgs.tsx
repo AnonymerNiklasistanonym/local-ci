@@ -16,6 +16,7 @@ import pkg from '#root/package.json' with { type: 'json' };
 
 import type { CommandOptions, CommandReturnValue, Mode } from './index.js';
 
+// fallow-ignore-next-line complexity
 export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
   let logger: Logger | undefined = undefined;
 
@@ -42,7 +43,7 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
 
     // TODO Move this into run so it can be seen while running and during fullscreen
     if (
-      mode === 'run' &&
+      (mode === 'run' || mode === 'info') &&
       ((options.also && options.also.length > 0) ||
         (options.skip && options.skip.length > 0) ||
         (options.only && options.only.length > 0))

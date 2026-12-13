@@ -2,15 +2,17 @@ import { Badge } from '@inkjs/ui';
 import { Box, Text } from 'ink';
 
 import type { Stage } from '#local-ci/core/config/pipeline/stage/stage.js';
+import type { Preset } from '#local-ci/core/config/preset/preset.js';
 
 import { InfoJob } from './InfoJob.js';
 
 interface InfoStageProps {
   indexStage: number;
   stage: Stage;
+  preset: Preset;
 }
 
-export const InfoStage = ({ indexStage, stage }: InfoStageProps) => {
+export const InfoStage = ({ indexStage, preset, stage }: InfoStageProps) => {
   return (
     <Box flexDirection="column">
       <Box flexDirection="row" gap={1}>
@@ -26,7 +28,7 @@ export const InfoStage = ({ indexStage, stage }: InfoStageProps) => {
         ))}
       </Box>
       {stage.jobs.length > 0 &&
-        stage.jobs.map((job, j) => <InfoJob key={j} indexStage={indexStage} indexJob={j} job={job} />)}
+        stage.jobs.map((job, j) => <InfoJob key={j} indexStage={indexStage} indexJob={j} job={job} preset={preset} />)}
     </Box>
   );
 };

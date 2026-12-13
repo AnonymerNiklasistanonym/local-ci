@@ -1,0 +1,16 @@
+{
+  "ignoreDependencies": [
+    // Necessary for log formatting but is never imported just used by pino
+    "pino-pretty",
+  ],
+  "health": {
+    "thresholdOverrides": [
+      {
+        "files": ["src/cli/handleCliArgs.tsx"],
+        "functions": ["handleCliArgs"],
+        "maxUnitSize": 70,
+        "reason": "CLI argument handling intentionally centralized",
+      },
+    ],
+  },
+}

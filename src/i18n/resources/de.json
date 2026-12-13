@@ -1,14 +1,14 @@
 {
-    "filter-info-also-run": "Führe außerdem aus:",
-    "filter-info-only-run": "Führe nur aus:     ",
-    "filter-info-skip": "Überspringe:       ",
-    "instructions-quit-application": "Schließen",
-    "instructions-restart-pipeline": "Neustart",
-    "instructions-skip-pipeline": "Überspringen",
-    "instructions-switch-job": "Job wechseln",
-    "instructions-terminal-copy-logs": "Logs kopieren",
-    "instructions-terminal-height": "Höhe",
-    "instructions-terminal-logs-scroll": "Logs scrollen",
-    "instructions-terminal-logs-toggle-timestamps": "Logzeiten",
-    "instructions-terminal-restart-job": "Job neustarten"
+  "filter-info-also-run": "Führe außerdem aus:",
+  "filter-info-only-run": "Führe nur aus:     ",
+  "filter-info-skip": "Überspringe:       ",
+  "instructions-quit-application": "Schließen",
+  "instructions-restart-pipeline": "Neustart",
+  "instructions-skip-pipeline": "Überspringen",
+  "instructions-switch-job": "Job wechseln",
+  "instructions-terminal-copy-logs": "Logs kopieren",
+  "instructions-terminal-height": "Höhe",
+  "instructions-terminal-logs-scroll": "Logs scrollen",
+  "instructions-terminal-logs-toggle-timestamps": "Logzeiten",
+  "instructions-terminal-restart-job": "Job neustarten"
 }

@@ -1,17 +1,19 @@
 //#region Placeholder resolution
 
+import { platform as currentPlatform } from 'os';
+
 import type { Commands, PlatformCommands, RawCommand, RawOrShellCommand } from './pipeline/job/commands.js';
 
 const PLACEHOLDER_RE = /\$\{LOCAL_CI:([^}]+)\}/g;
 
 /** Look up a value for a placeholder name from an arbitrary context. */
-export type PlaceholderResolver = (name: string) => string | undefined;
+type PlaceholderResolver = (name: string) => string | undefined;
 
 /**
  * Replace every ${LOCAL_CI:NAME} in `input` using `resolve`.
  * Unknown names are left untouched (or throw — your call).
  */
-export const resolvePlaceholders = (input: string, resolve: PlaceholderResolver): string =>
+const resolvePlaceholders = (input: string, resolve: PlaceholderResolver): string =>
   input.replace(PLACEHOLDER_RE, (match, name: string) => {
     const value = resolve(name);
     if (value === undefined) {
@@ -41,7 +43,7 @@ const resolveRawOrShellCommand = (cmd: RawOrShellCommand, resolve: PlaceholderRe
 };
 
 // Top level: Commands = RawOrShellCommand | RawOrShellCommand[]
-export const resolveCommands = (commands: Commands, resolve: PlaceholderResolver): Commands =>
+const resolveCommands = (commands: Commands, resolve: PlaceholderResolver): Commands =>
   Array.isArray(commands)
     ? commands.map((c) => resolveRawOrShellCommand(c, resolve))
     : resolveRawOrShellCommand(commands, resolve);
@@ -61,6 +63,19 @@ export const resolvePlatformCommands = (commands: PlatformCommands, resolve: Pla
     return out as PlatformCommands;
   }
   return resolveCommands(commands satisfies Commands, resolve);
+};
+
+/**
+ * Get the actual command values for a specific platform.
+ */
+export const getPlatformCommands = (commands: PlatformCommands, platform = currentPlatform()): Commands => {
+  if (typeof commands === 'object' && commands !== null && !Array.isArray(commands) && !('run' in commands)) {
+    if (platform in commands) {
+      return commands[platform as keyof typeof commands] as Commands;
+    }
+    return commands.default as Commands;
+  }
+  return commands;
 };
 
 //#endregion

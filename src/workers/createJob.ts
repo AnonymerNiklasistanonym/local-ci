@@ -4,7 +4,7 @@ import type { Worker } from 'worker_threads';
 import type { Logger } from 'pino';
 
 import type { InternalJob } from '#local-ci/core/config/pipeline/pipeline.js';
-import { resolvePlatformCommands } from '#local-ci/core/config/resolvePlatformCommands.js';
+import { getPlatformCommands } from '#local-ci/core/config/variableResolver.js';
 import { name } from '#local-ci/core/info/index.js';
 
 import { createWorker } from './create.js';
@@ -36,7 +36,7 @@ export const createWorkerJob = (
     const logFile = join(process.cwd(), `${name}-worker-${job.id}.log`);
     const worker = createWorker(
       {
-        commands: resolvePlatformCommands(job.commands),
+        commands: getPlatformCommands(job.commands),
         jobId: job.id,
         logFile: logger.level === 'debug' ? logFile : undefined,
       },

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CommandOptions, CommandReturnValue, Mode } from '#local-ci/cli/index.js';
-import type { InternalConfig } from '#local-ci/core/config/config.js';
+import type { InternalConfig } from '#local-ci/core/config/index.js';
 import { readConfigFile } from '#local-ci/core/config/readConfigFile.js';
 import { updateConfigFile } from '#local-ci/core/config/updateConfig.js';
 import { name } from '#local-ci/core/info/index.js';

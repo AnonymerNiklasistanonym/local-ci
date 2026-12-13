@@ -39,11 +39,19 @@ export function InfoView({ config, logger, renderAsString, ...other }: InfoViewP
         </Text>
         <Badge color={'yellow'}>Property</Badge>
         <Badge color={'magenta'}>:Label</Badge>
+        <Badge color={'gray'}>Working Directory</Badge>
+        <Badge color={'blue'}>Shell</Badge>
       </Box>
 
       {/* The current stages */}
       {config.pipeline.stages.map((stage, i) => (
-        <InfoStage key={i} indexStage={i} stage={stage} />
+        <InfoStage
+          key={i}
+          indexStage={i}
+          // TODO Select preset
+          preset={config.presets ? config.presets[0] : { name: 'none' }}
+          stage={stage}
+        />
       ))}
     </Box>
   );

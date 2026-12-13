@@ -2,14 +2,24 @@ import { Badge } from '@inkjs/ui';
 import { Box, Text } from 'ink';
 
 import type { Job } from '#local-ci/core/config/pipeline/job/job.js';
+import type { Preset } from '#local-ci/core/config/preset/preset.js';
+import { getPlatformCommands, resolvePlatformCommands } from '#local-ci/core/config/variableResolver.js';
 
 interface InfoJobProps {
   indexStage: number;
   indexJob: number;
   job: Job;
+  preset: Preset;
 }
 
-export const InfoJob = ({ indexStage, indexJob, job }: InfoJobProps) => {
+export const InfoJob = ({ indexStage, indexJob, job, preset }: InfoJobProps) => {
+  const resolvedPlatformCommands = resolvePlatformCommands(job.commands, (name) => {
+    if (preset.variables && name in preset.variables && typeof preset.variables[name] === 'string') {
+      return preset.variables[name];
+    }
+    return undefined;
+  });
+  const currentPlatformCommands = getPlatformCommands(resolvedPlatformCommands);
   return (
     <Box flexDirection="column" marginLeft={1}>
       <Box flexDirection="row" gap={1}>
@@ -24,22 +34,36 @@ export const InfoJob = ({ indexStage, indexJob, job }: InfoJobProps) => {
             <Text>:{label}</Text>
           </Badge>
         ))}
+        {job.cwd && (
+          <Badge key={job.cwd} color={'gray'}>
+            <Text>cd {job.cwd}</Text>
+          </Badge>
+        )}
       </Box>
-      {job.cwd && (
-        <Box flexDirection="column" marginLeft={1}>
-          <Text bold dimColor>
-            $ cd {job.cwd}
-          </Text>
+      {/* Debugging
+      <Box key={'command'} marginLeft={1}>
+        <Text dimColor>$ {JSON.stringify(resolvedPlatformCommands)}</Text>
+        <Text dimColor>$ {JSON.stringify(currentPlatformCommands)}</Text>
+      </Box>
+      */}
+      {typeof currentPlatformCommands === 'string' && (
+        <Box key={'command'} marginLeft={1}>
+          <Text dimColor>$ {currentPlatformCommands}</Text>
         </Box>
       )}
-      {/* TODO Fix later
-      {job.commands.length > 0 &&
-        job.commands.map((command, k) => (
-          <Box key={k} flexDirection="column" marginLeft={1}>
-            <Text dimColor>$ {Array.isArray(command) ? command.join(' ') : command}</Text>
+      {Array.isArray(currentPlatformCommands) &&
+        currentPlatformCommands.map((command, k) => (
+          <Box key={k} flexDirection="row" marginLeft={1} gap={1}>
+            {typeof command === 'string' && <Text dimColor>$ {command}</Text>}
+            {Array.isArray(command) && <Text dimColor>$ {command.join(' ')}</Text>}
+            {typeof command === 'object' && 'run' in command && (
+              <>
+                <Text dimColor>$ {command.run}</Text>
+                <Badge color={'blue'}>{command.shell}</Badge>
+              </>
+            )}
           </Box>
         ))}
-      */}
     </Box>
   );
 };

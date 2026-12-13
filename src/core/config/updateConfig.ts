@@ -2,7 +2,7 @@ import path from 'path';
 
 import type { CommandOptionsFilter } from '#local-ci/cli/index.js';
 
-import type { Config, InternalConfig } from './config.js';
+import type { Config, InternalConfig } from './index.js';
 import type { Job } from './pipeline/job/job.js';
 import type { InternalJob, InternalStage } from './pipeline/pipeline.js';
 import type { Stage } from './pipeline/stage/stage.js';

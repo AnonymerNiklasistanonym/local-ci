@@ -89,7 +89,9 @@ parentPort!.once('message', async (msgHost) => {
           cwd,
           env: {
             ...process.env, // Keep existing environment variables (default behavior)
-            FORCE_COLOR: '1', // Force color output
+            CLICOLOR_FORCE: '1', // Force color output (fallow)
+            // COLUMNS: '120', // Size of the output
+            FORCE_COLOR: '1', // Force color output (vite)
           },
           shell,
           stdio: ['ignore', 'pipe', 'pipe'],
@@ -157,6 +159,18 @@ parentPort!.once('message', async (msgHost) => {
         });
       });
       logs.push(...logsCommand);
+
+      // Abort command execution if a command does not exit with success
+      if (currentExitCode !== 0) {
+        send({
+          code: currentExitCode,
+          jobId,
+          logs,
+          timeWorkerMs: performance.now() - startedAt,
+          type: 'done',
+        });
+        return;
+      }
     }
     send({
       code: currentExitCode,

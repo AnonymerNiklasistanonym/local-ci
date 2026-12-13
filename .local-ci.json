@@ -39,7 +39,6 @@
                 }
               ]
             },
-            "labels": ["check"],
             "cwd": "."
           },
           {
@@ -51,14 +50,17 @@
           },
           {
             "name": "lint",
-            "commands": [["npm", "run", "lint:check"]],
-            "labels": ["check"]
+            "commands": [["npm", "run", "lint:check"]]
           },
           {
             "name": "lint:fix",
             "optional": true,
             "labels": ["fix"],
             "commands": [["npm", "run", "lint"]]
+          },
+          {
+            "name": "fallow",
+            "commands": [["npm", "run", "fallow"]]
           },
           {
             "name": "typecheck",
@@ -86,8 +88,16 @@
         "name": "build",
         "jobs": [
           {
-            "name": "build",
+            "name": "build (app)",
             "commands": [["npm", "run", "build"]]
+          },
+          {
+            "name": "build (schema)",
+            "commands": [["npm", "run", "create:schema"]]
+          },
+          {
+            "name": "build (package)",
+            "commands": [["npm", "pack"]]
           }
         ]
       }

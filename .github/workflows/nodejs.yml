@@ -39,6 +39,8 @@ jobs:
         continue-on-error: true
       - run: npm run test:check
         continue-on-error: true
+      - run: npm run fallow
+        continue-on-error: true
       - run: npm run typecheck
         continue-on-error: true
       - run: npm run build
