@@ -12,9 +12,10 @@ import { updateStageState } from '#local-ci/workers/states/updateStageState.js';
 interface UseJobsProps {
   stages: InternalStage[];
   logger: Logger;
+  logFilePrefix?: string;
 }
 
-export function useJobs({ stages, logger }: UseJobsProps) {
+export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
   const [stageStates, setStageStates] = useState<StageState[]>([]);
   const [jobStates, setJobStates] = useState<JobState[]>([]);
   const [pipelineState, setPipelineState] = useState<PipelineState>(undefined);
@@ -73,6 +74,7 @@ export function useJobs({ stages, logger }: UseJobsProps) {
               },
               abortController.signal,
               logger,
+              logFilePrefix ? `${logFilePrefix}_worker_${job.id}.log` : undefined,
             );
             stagePromises.push(worker);
           }
@@ -122,7 +124,7 @@ export function useJobs({ stages, logger }: UseJobsProps) {
     },
     // TODO Find a better solution
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-    [logger, runId, stages],
+    [logFilePrefix, logger, runId, stages],
   );
 
   const reset = useCallback(() => {

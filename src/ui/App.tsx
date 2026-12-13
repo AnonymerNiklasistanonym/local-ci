@@ -19,9 +19,10 @@ import { GitHookInstallerView } from './screens/hook/GitHookInstallerView.js';
 import { InfoView } from './screens/info/InfoView.js';
 import { RunView } from './screens/run/RunView.js';
 
-export interface AppProps extends CommandOptions {
+interface AppProps extends CommandOptions {
   mode: Mode;
   logger: Logger;
+  logFilePrefix?: string;
 }
 
 export interface GenericViewProps {
@@ -30,6 +31,7 @@ export interface GenericViewProps {
   fullscreen: boolean;
   timestamps: boolean;
   logger: Logger;
+  logFilePrefix?: string;
 }
 
 export function App({ mode, config: configFile = `.${name}.json`, logger, only, also, skip, ...other }: AppProps) {

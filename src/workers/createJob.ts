@@ -1,11 +1,9 @@
-import { join } from 'path';
 import type { Worker } from 'worker_threads';
 
 import type { Logger } from 'pino';
 
 import type { InternalJob } from '#local-ci/core/config/pipeline/pipeline.js';
 import { getPlatformCommands } from '#local-ci/core/config/variableResolver.js';
-import { name } from '#local-ci/core/info/index.js';
 
 import { createWorker } from './create.js';
 import type { WorkerMessage } from './messages.js';
@@ -31,14 +29,14 @@ export const createWorkerJob = (
   onWorkerCreation: (worker: Worker) => void,
   abortSignal: AbortSignal,
   logger: Logger,
+  logFile?: string,
 ) =>
   new Promise<CreateWorkerJobResult>((resolve, reject) => {
-    const logFile = join(process.cwd(), `${name}-worker-${job.id}.log`);
     const worker = createWorker(
       {
         commands: getPlatformCommands(job.commands),
         jobId: job.id,
-        logFile: logger.level === 'debug' ? logFile : undefined,
+        logFile,
       },
       onMessage,
       logger,

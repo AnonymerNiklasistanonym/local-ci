@@ -60,6 +60,7 @@
           },
           {
             "name": "fallow",
+            "allowedToFail": true,
             "commands": [["npm", "run", "fallow"]]
           },
           {

@@ -8,6 +8,7 @@ import type { Logger } from 'pino';
 
 import { name } from '#local-ci/core/info/index.js';
 import { createLogger } from '#local-ci/core/logger/index.js';
+import { getTimeStampHour } from '#local-ci/core/utils/fileTimeStamp.js';
 import { PRODUCTION } from '#local-ci/env.js';
 import { initI18n } from '#local-ci/i18n/index.js';
 import { App } from '#local-ci/ui/App.js';
@@ -24,13 +25,14 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
     if (options.logDir) {
       await mkdir(options.logDir, { recursive: true });
     }
-    const logLocation = options.logDir ? join(options.logDir, `${name}.log`) : undefined;
-    logger = createLogger(logLocation, options.logLevelConsole, options.logDir ? options.logLevelFile : 'silent');
+    const logFilePrefix = options.logDir ? resolve(join(options.logDir, `${name}_${getTimeStampHour()}`)) : undefined;
+    const logFile = options.logDir ? join(options.logDir, `${name}_${getTimeStampHour()}.log`) : undefined;
+    logger = createLogger(logFile, options.logLevelConsole, options.logDir ? options.logLevelFile : 'silent');
 
     if (options.verbose) {
       process.stderr.write(`${pkg.name} v${pkg.version}${PRODUCTION ? '' : ' [dev build]'}\n`);
-      if (logLocation) {
-        process.stderr.write(`Logs: ${pathToFileURL(resolve(logLocation)).href}\n`);
+      if (logFile) {
+        process.stderr.write(`Logs: ${pathToFileURL(resolve(logFile)).href}\n`);
       }
       if (options.interactive) {
         process.stderr.write(
@@ -56,11 +58,11 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
 
     let result: CommandReturnValue;
     if (options.fullscreen) {
-      const ink = withFullScreen(<App {...options} mode={mode} logger={logger} />);
+      const ink = withFullScreen(<App {...options} mode={mode} logger={logger} logFilePrefix={logFilePrefix} />);
       await ink.start();
       result = (await ink.instance.waitUntilExit()) as CommandReturnValue;
     } else {
-      const { waitUntilExit } = render(<App {...options} mode={mode} logger={logger} />);
+      const { waitUntilExit } = render(<App {...options} mode={mode} logger={logger} logFilePrefix={logFilePrefix} />);
       result = (await waitUntilExit()) as CommandReturnValue;
     }
 

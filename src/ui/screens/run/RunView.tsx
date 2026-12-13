@@ -56,9 +56,21 @@ const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols 
   );
 };
 
-export function RunView({ config, fullscreen, interactive, logger, setPipelineState, timestamps }: RunViewProps) {
+export function RunView({
+  config,
+  fullscreen,
+  interactive,
+  logFilePrefix,
+  logger,
+  setPipelineState,
+  timestamps,
+}: RunViewProps) {
   const { columns } = useWindowSize();
-  const { pipelineState, stageStates, jobStates, reset } = useJobs({ logger, stages: config.pipeline.stages });
+  const { pipelineState, stageStates, jobStates, reset } = useJobs({
+    logFilePrefix,
+    logger,
+    stages: config.pipeline.stages,
+  });
   const { exit } = useApp();
 
   const [activeJobTracker, setActiveJobTracker] = useState<{ id: string } | undefined>(undefined);
