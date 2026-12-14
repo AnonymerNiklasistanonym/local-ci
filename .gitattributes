@@ -1,0 +1,2 @@
+# Default: auto-detect text files, force LF checkout
+* text=auto eol=lf
