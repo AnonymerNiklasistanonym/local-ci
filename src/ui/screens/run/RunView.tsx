@@ -37,6 +37,10 @@ const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols 
             : '[todo timestamp missing] '
           : '';
         switch (type) {
+          case 'abort':
+            return `${timestampString}$ <ABORT: ${message.reason}>`;
+          case 'exit':
+            return `${timestampString}$ <EXIT: ${message.exitCode}>`;
           case 'command':
             return `${timestampString}$ ${message}`;
           case 'command:status':

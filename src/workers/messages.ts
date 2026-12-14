@@ -16,13 +16,17 @@ export type WorkerLogCmd = [
   ),
 ];
 type WorkerLogCmdStatus = [WorkerLogTimestamp, 'command:status', { exitCode?: number; error?: string; timeMs: number }];
+export type WorkerLogAbort = [WorkerLogTimestamp, 'abort', { reason: string }];
+export type WorkerLogExit = [WorkerLogTimestamp, 'exit', { exitCode: number }];
 
 /** The data structure for logs from the worker */
 export type WorkerLog =
   | WorkerLogStdoutStderr
   // Include the shell if one was used
   | WorkerLogCmd
-  | WorkerLogCmdStatus;
+  | WorkerLogCmdStatus
+  | WorkerLogAbort
+  | WorkerLogExit;
 
 /** Messages sent from Worker to main thread */
 export type WorkerMessage =
@@ -79,5 +83,15 @@ export type WorkerMessage =
       type: 'exit';
       jobId: string;
       /** The code with which the worker terminated */
-      code: number;
+      log: WorkerLogExit;
+      timeWorkerMs: number;
+    }
+  // Worker process aborted
+  // TODO: Does this make sense?
+  | {
+      type: 'abort';
+      jobId: string;
+      /** The reason for the abort */
+      log: WorkerLogAbort;
+      timeWorkerMs: number;
     };

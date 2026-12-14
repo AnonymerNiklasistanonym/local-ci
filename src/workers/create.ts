@@ -32,6 +32,33 @@ export const createWorker = (
     name: workerData.jobId,
     workerData,
   });
+  let workerAborted = false;
+
+  //#region Abort signal
+  const onAbort = () => {
+    logger.debug({ job: workerData.jobId }, 'Received on abort signal, abort job');
+    // graceful exit by notifying the worker to exit
+    worker.postMessage({ reason: workerContext.signal.reason, type: 'abort' });
+    // force terminate after grace period is reached (2s)
+    const timer = setTimeout(() => {
+      logger.debug({ job: workerData.jobId }, 'Grace period exceeded, terminate worker');
+      workerAborted = true;
+      worker.terminate();
+    }, 2_000);
+    timer.unref?.();
+    worker.once('exit', () => {
+      if (!workerAborted) {
+        logger.debug({ job: workerData.jobId }, 'Worker exited before grace period expired');
+      }
+      clearTimeout(timer);
+    });
+  };
+
+  if (workerContext.signal.aborted) onAbort();
+  else workerContext.signal.addEventListener('abort', onAbort, { once: true });
+  // Clean up the listener when the worker exits normally
+  worker.once('exit', () => workerContext.signal.removeEventListener('abort', onAbort));
+  //#endregion
 
   //#region Message logging
   worker.on('message', (msg: WorkerMessage) => {
@@ -44,27 +71,13 @@ export const createWorker = (
     logger.debug('worker online');
   });
   worker.on('exit', (code) => {
+    workerContext.signal.removeEventListener('abort', onAbort);
     logger.debug({ code }, 'worker exit');
   });
   worker.on('error', (err) => {
+    workerContext.signal.removeEventListener('abort', onAbort);
     logger.error(err, 'worker error');
   });
-  //#endregion
-
-  //#region Abort signal
-  const onAbort = () => {
-    // graceful exit by notifying the worker to exit
-    worker.postMessage({ reason: workerContext.signal.reason, type: 'abort' });
-    // force terminate after grace period is reached (2s)
-    const timer = setTimeout(() => worker.terminate(), 2_000);
-    timer.unref?.();
-    worker.once('exit', () => clearTimeout(timer));
-  };
-
-  if (workerContext.signal.aborted) onAbort();
-  else workerContext.signal.addEventListener('abort', onAbort, { once: true });
-  // Clean up the listener when the worker exits normally
-  worker.once('exit', () => workerContext.signal.removeEventListener('abort', onAbort));
   //#endregion
 
   return worker;

@@ -1,6 +1,7 @@
 import type { WorkerStatus } from '../../workers/states.js';
 
 export const statusIcon: Record<WorkerStatus, string> = {
+  abort: '⊘',
   created: '+',
   error: '✗',
   running: '⟳',
@@ -9,6 +10,7 @@ export const statusIcon: Record<WorkerStatus, string> = {
 } as const;
 
 export const statusColor: Record<WorkerStatus, string> = {
+  abort: 'cyan',
   created: 'gray',
   error: 'red',
   running: 'blue',

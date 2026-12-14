@@ -77,15 +77,31 @@ export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
               logger,
               logFilePrefix ? `${logFilePrefix}_worker_${job.id}.log` : undefined,
             );
-            stagePromises.push(worker);
+            stagePromises.push(
+              worker.then((result) => {
+                logger.debug({ job: job.id }, 'Job resolved');
+                // Send abort signal as soon as one job fails (and is not allowed to fail)
+                if (result.code !== 0 && !result.job.allowedToFail) {
+                  logger.debug({ job: result.job }, 'Job failed and is not allowed to fail, aborting stage');
+                  abortController.abort();
+                }
+                return result;
+              }),
+            );
           }
 
           // Wait until all stage promises are done
           logger.debug('Wait until all promises were awaited or a promise is rejected');
           try {
-            const results = await Promise.all(stagePromises);
-            logger.debug({ results }, 'All promises were awaited');
+            // Allow workers to reject
+            const settled = await Promise.allSettled(stagePromises);
+            logger.debug({ settled }, 'All promises were setteled');
+            const results = settled
+              .map((s) => (s.status === 'fulfilled' ? s.value : null))
+              .filter(Boolean) as CreateWorkerJobResult[];
             const failedJobsTotal = results.filter((a) => a.code !== 0);
+            logger.debug({ results }, 'All promises were setteled (filtered)');
+
             const allowedToFailJobsTotal = failedJobsTotal.filter((a) => a.job.allowedToFail === true);
             const statusTotal =
               failedJobsTotal.length === 0

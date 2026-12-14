@@ -75,7 +75,18 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
   if (msg.type === 'error') {
     logger.error({ jobId: job.id, msg }, 'worker encountered an error');
     // TODO Terminate on error
+    // TODO Log error
     return { ...jobState };
+  }
+  if (msg.type === 'abort') {
+    logger.error({ jobId: job.id, msg }, 'worker was aborted');
+    // TODO Terminate on error
+    return {
+      ...jobState,
+      logs: [...jobState.logs, msg.log],
+      status: 'abort',
+      timeWorkerMs: msg.timeWorkerMs,
+    };
   }
   if (msg.type === 'done') {
     logger.debug({ exitCode: msg.code, jobId: job.id, msg }, 'worker done with commands');
@@ -90,7 +101,12 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
     };
   }
   if (msg.type === 'exit') {
-    logger.debug({ exitCode: msg.code, jobId: job.id, msg }, 'worker process exited');
+    logger.debug({ exitCode: msg.log[2].exitCode, jobId: job.id, msg }, 'worker process exited');
+    return {
+      ...jobState,
+      logs: [...jobState.logs, msg.log],
+      timeWorkerMs: msg.timeWorkerMs,
+    };
   }
   return jobState;
   //#endregion

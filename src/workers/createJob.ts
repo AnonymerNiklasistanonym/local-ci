@@ -44,16 +44,24 @@ export const createWorkerJob = (
       logger,
       { signal: abortSignal },
     );
-    logger.debug({ job }, 'Create worker job');
+    logger.debug({ id: job.id }, 'Worker: creation');
     onWorkerCreation(worker);
     let code: number | undefined = undefined;
-    worker.on('error', (err) => reject(err));
+    worker.on('error', (err) => {
+      logger.debug({ err, id: job.id }, 'Worker: error');
+      reject(err);
+    });
     worker.on('message', (msg: WorkerMessage) => {
+      logger.debug({ id: job.id, type: msg.type }, 'Worker: message');
       if (msg.type === 'done') {
+        logger.debug({ code: msg.code, id: job.id }, 'Worker: done');
         code = msg.code;
       }
     });
-    worker.on('exit', () => resolve({ code, job } satisfies CreateWorkerJobResult));
+    worker.on('exit', () => {
+      logger.debug({ code, id: job.id }, 'Worker: exit');
+      resolve({ code, job } satisfies CreateWorkerJobResult);
+    });
     // Trigger worker
-    worker.postMessage('trigger', []);
+    // worker.postMessage('trigger', []);
   });

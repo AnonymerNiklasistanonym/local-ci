@@ -9,7 +9,14 @@ import { parentPort, threadId, workerData } from 'worker_threads';
 import { stamp } from 'liepoch';
 
 import type { WorkerData } from './data.js';
-import type { WorkerLog, WorkerLogCmd, WorkerLogStdoutStderr, WorkerMessage } from './messages.js';
+import type {
+  WorkerLog,
+  WorkerLogAbort,
+  WorkerLogCmd,
+  WorkerLogExit,
+  WorkerLogStdoutStderr,
+  WorkerMessage,
+} from './messages.js';
 import { SHELLS } from './shells.js';
 
 const WAIT_FOR_HOST_TRIGGER = false;
@@ -31,6 +38,7 @@ const log = async (tag: string, extra?: unknown) => {
 };
 
 log('worker was spawned', workerData);
+const startedAtGlobal = performance.now();
 
 const send = async (msg: WorkerMessage) => {
   await log('send message', msg);
@@ -254,7 +262,7 @@ const main = async () => {
       timeWorkerMs: performance.now() - startedAt,
       type: 'done',
     });
-    log('done');
+    await log('done');
   } catch (err) {
     await send({
       jobId,
@@ -271,6 +279,31 @@ const main = async () => {
   }
 };
 
+const onExit = async (exitCode: number) => {
+  const logMsg: WorkerLogExit = [stamp(), 'exit', { exitCode }];
+  // TODO Find better solution than broken timeWorkerMs
+  await send({ jobId, log: logMsg, timeWorkerMs: performance.now() - startedAtGlobal, type: 'exit' });
+  await log('worker exit', { exitCode });
+  await log('exit');
+};
+
+parentPort?.on('message', async (msg) => {
+  await log('received other host message', msg);
+  if (msg.type === 'abort') {
+    // TODO Add type to abort message
+    const logMsg: WorkerLogAbort = [stamp(), 'abort', { reason: msg.reason as string }];
+    await send({
+      jobId,
+      log: logMsg,
+      // TODO Find better solution than broken timeWorkerMs
+      timeWorkerMs: performance.now() - startedAtGlobal,
+      type: 'abort',
+    });
+    // TODO Cleanup?
+    await onExit(1);
+  }
+});
+
 if (WAIT_FOR_HOST_TRIGGER) {
   // Wait to be triggered before starting
   await log('wait for host message');
@@ -278,12 +311,14 @@ if (WAIT_FOR_HOST_TRIGGER) {
   parentPort!.once('message', async (msgHost) => {
     await log('received host message', msgHost);
     await main();
+    process.exit(1);
   });
 } else {
   await main();
+  process.exit(1);
 }
 
-process.on('exit', async (code) => {
-  await send({ code, jobId, type: 'exit' });
-  await log('worker exit', { code });
+// Triggered by process.exit
+process.on('exit', async (exitCode) => {
+  await onExit(exitCode);
 });
