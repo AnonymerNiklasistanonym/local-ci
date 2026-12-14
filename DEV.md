@@ -146,3 +146,14 @@ Make also sure to add a `repository` entry to the `package.json` which directly 
 > [!NOTE]
 > Per default `npm` only allows staged publishing meaning you need to review the package before it will be released.
 > If you want to directly publish you need to enable the checkbox for it to also directly publish.
+
+## Commands (TODO)
+
+- Create logs
+- Skip install, schema
+- Use fullscreen
+- Configure custom language
+
+```sh
+npm run dev -- --log-dir . -v --interactive --also fix --fullscreen --language de --skip "#install" "build (schema)"
+```

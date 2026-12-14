@@ -22,7 +22,10 @@ import { SHELLS } from './shells.js';
 const WAIT_FOR_HOST_TRIGGER = false;
 
 // Get data with which the worker is started
-const { allowedToFail, commands, cwd, jobId, logFile } = workerData as WorkerData;
+const { allowedToFail, commands, cwd, jobId, logFile, spawnLockBuffer } = workerData as WorkerData;
+
+/** On Windows lock spawn calls so they do not depend on each other for some reason */
+const spawnLock = spawnLockBuffer ? new Int32Array(spawnLockBuffer) : undefined;
 
 const log = async (tag: string, extra?: unknown) => {
   if (!logFile) return;
@@ -158,12 +161,36 @@ const main = async () => {
 
       await log('spawn command', { args, cwd, file, shell, shellKind });
       currentExitCode = await new Promise<number>((resolve) => {
-        const child = spawn(file, args, {
-          cwd,
-          env,
-          shell,
-          stdio,
-        });
+        let child;
+
+        if (spawnLock) {
+          // If on windows and spawn lock exists guard the spawning of child processes
+          let owner = Atomics.compareExchange(spawnLock, 0, 0, threadId);
+          while (owner !== 0) {
+            Atomics.wait(spawnLock, 0, owner);
+            owner = Atomics.compareExchange(spawnLock, 0, 0, threadId);
+          }
+          try {
+            child = spawn(file, args, {
+              cwd,
+              env,
+              shell,
+              stdio,
+            });
+          } finally {
+            if (spawnLock) {
+              Atomics.store(spawnLock, 0, 0);
+              Atomics.notify(spawnLock, 0);
+            }
+          }
+        } else {
+          child = spawn(file, args, {
+            cwd,
+            env,
+            shell,
+            stdio,
+          });
+        }
 
         if (child.stdout === null) {
           throw Error('spawned process stdout was null');

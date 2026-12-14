@@ -12,6 +12,8 @@ export interface WorkerData {
   logFile?: string;
   /** If a command fails execute subsequent commands anyways */
   allowedToFail?: boolean | 'subcommands';
+  /** [Windows workaround] Atomic lock for spawn calls (stores the owning thread ID) */
+  spawnLockBuffer?: SharedArrayBuffer;
 }
 
 export interface WorkerContext {

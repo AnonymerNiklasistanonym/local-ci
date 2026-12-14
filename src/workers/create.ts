@@ -12,6 +12,10 @@ import type { WorkerMessage } from './messages.js';
 /** The worker path may be different when bundled */
 const workerPath = typeof __WORKER_PATH__ !== 'undefined' ? __WORKER_PATH__ : join(import.meta.dirname, 'worker.js');
 
+// Create a spawn lock on Windows to separate spawn calls that are somehow blocking each other
+const spawnLock =
+  process.platform === 'win32' ? new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)) : undefined;
+
 /**
  * Create a worker
  *
@@ -30,8 +34,14 @@ export const createWorker = (
   const workerUrl = isAbsolute(workerPath) ? pathToFileURL(workerPath) : new URL(workerPath, import.meta.url);
   const worker = new Worker(workerUrl, {
     name: workerData.jobId,
-    workerData,
+    workerData: {
+      ...workerData,
+      spawnLockBuffer: spawnLock?.buffer,
+    },
   });
+  const workerThreadId = worker.threadId;
+
+  // TODO Doesn't work yet
   let workerAborted = false;
 
   //#region Abort signal
@@ -73,6 +83,10 @@ export const createWorker = (
   worker.on('exit', (code) => {
     workerContext.signal.removeEventListener('abort', onAbort);
     logger.debug({ code }, 'worker exit');
+
+    if (spawnLock && Atomics.compareExchange(spawnLock, 0, workerThreadId, 0) === workerThreadId) {
+      Atomics.notify(spawnLock, 0);
+    }
   });
   worker.on('error', (err) => {
     workerContext.signal.removeEventListener('abort', onAbort);
