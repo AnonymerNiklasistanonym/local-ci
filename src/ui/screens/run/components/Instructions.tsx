@@ -26,9 +26,14 @@ export function Instructions({ interactive, pipelineState }: InstructionsProps) 
         r {t('instructions-restart-pipeline')}
       </Text>
     ),
-    !pipelineState && (
+    pipelineState === 'running' && (
       <Text key="skip-pipeline" dimColor>
         s {t('instructions-skip-pipeline')}
+      </Text>
+    ),
+    interactive && pipelineState === 'success' && (
+      <Text key="skip-pipeline" dimColor>
+        e {t('instructions-exit-interactive-application')}
       </Text>
     ),
   ].filter(Boolean) as ReactElement[];

@@ -16,7 +16,7 @@ export type WorkerLogCmd = [
   ),
 ];
 type WorkerLogCmdStatus = [WorkerLogTimestamp, 'command:status', { exitCode?: number; error?: string; timeMs: number }];
-export type WorkerLogAbort = [WorkerLogTimestamp, 'abort', { reason: string }];
+export type WorkerLogAbort = [WorkerLogTimestamp, 'abort', { reason?: string }];
 export type WorkerLogExit = [WorkerLogTimestamp, 'exit', { exitCode: number }];
 
 /** The data structure for logs from the worker */

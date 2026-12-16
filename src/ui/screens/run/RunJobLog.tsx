@@ -43,7 +43,7 @@ export const RunJobLog = ({ log: [timestamp, type, message, shell], showTimestam
   ) : type === 'abort' ? (
     <Box gap={1}>
       {timestampPrefix}
-      <Badge color="cyan">ABORT: {message.reason}</Badge>
+      <Badge color="cyan">ABORT{typeof message.reason === 'string' ? `: ${message.reason}` : ''}</Badge>
     </Box>
   ) : type === 'exit' ? (
     <Box gap={1}>

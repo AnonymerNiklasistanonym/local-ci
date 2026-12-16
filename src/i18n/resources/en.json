@@ -2,6 +2,7 @@
   "filter-info-also-run": "Also run:",
   "filter-info-only-run": "Only run:",
   "filter-info-skip": "Skip:    ",
+  "instructions-exit-interactive-application": "exit interacitve view",
   "instructions-quit-application": "quit",
   "instructions-restart-pipeline": "restart",
   "instructions-skip-pipeline": "skip",

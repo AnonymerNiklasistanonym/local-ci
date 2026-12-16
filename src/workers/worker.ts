@@ -318,7 +318,7 @@ parentPort?.on('message', async (msg) => {
   await log('received other host message', msg);
   if (msg.type === 'abort') {
     // TODO Add type to abort message
-    const logMsg: WorkerLogAbort = [stamp(), 'abort', { reason: msg.reason as string }];
+    const logMsg: WorkerLogAbort = [stamp(), 'abort', { reason: msg.reason }];
     await send({
       jobId,
       log: logMsg,

@@ -12,7 +12,7 @@ interface InstructionsProps {
   interactive: CommandOptions['interactive'];
 }
 
-export function InstructionsTerminal({ activeJob, interactive, heightOffset }: InstructionsProps) {
+export function InstructionsTerminal({ activeJob, interactive: _interactive, heightOffset }: InstructionsProps) {
   const { t } = useTranslation();
 
   const instructions = [
@@ -27,11 +27,11 @@ export function InstructionsTerminal({ activeJob, interactive, heightOffset }: I
       </Text>
     ),
     // TODO Implement
-    interactive && (
-      <Text key="restart-job" dimColor>
-        j {t('instructions-terminal-restart-job')} [TODO]
-      </Text>
-    ),
+    //interactive && (
+    //  <Text key="restart-job" dimColor>
+    //    j {t('instructions-terminal-restart-job')} [TODO]
+    //  </Text>
+    //),
     <Text key="logs-toggle-timestamp" dimColor>
       t {t('instructions-terminal-logs-toggle-timestamps')}
     </Text>,

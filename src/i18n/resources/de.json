@@ -2,6 +2,7 @@
   "filter-info-also-run": "Führe außerdem aus:",
   "filter-info-only-run": "Führe nur aus:     ",
   "filter-info-skip": "Überspringe:       ",
+  "instructions-exit-interactive-application": "Interaktive Ansicht verlassen",
   "instructions-quit-application": "Schließen",
   "instructions-restart-pipeline": "Neustart",
   "instructions-skip-pipeline": "Überspringen",
