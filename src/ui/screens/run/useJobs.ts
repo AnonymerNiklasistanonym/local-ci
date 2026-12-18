@@ -103,18 +103,19 @@ export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
             const results = settled
               .map((s) => (s.status === 'fulfilled' ? s.value : null))
               .filter(Boolean) as CreateWorkerJobResult[];
-            const failedJobsTotal = results.filter((a) => a.code !== 0);
             logger.debug({ results }, 'All promises were setteled (filtered)');
 
-            const allowedToFailJobsTotal = failedJobsTotal.filter((a) => a.job.allowedToFail === true);
-            const statusTotal =
-              failedJobsTotal.length === 0
-                ? 'success'
-                : failedJobsTotal.length === allowedToFailJobsTotal.length
-                  ? 'warning'
-                  : 'error';
             // Update stage states
             setStageStates((prev) => prev.map((stageState) => updateStageState(stageState, results, stage, logger)));
+
+            const failedJobsTotal = results.filter((a) => a.code !== 0 && !a.job.allowedToFail);
+            const allowedToFailJobsTotal = results.filter((a) => a.job.allowedToFail);
+            const statusTotal =
+              failedJobsTotal.length === 0 && allowedToFailJobsTotal.length === 0
+                ? 'success'
+                : failedJobsTotal.length === 0 && allowedToFailJobsTotal.length > 0
+                  ? 'warning'
+                  : 'error';
             if (statusTotal === 'warning') {
               pipelineStatus = 'warning';
             }

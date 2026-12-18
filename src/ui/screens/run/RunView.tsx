@@ -234,23 +234,26 @@ export function RunView({
     switch (pipelineState) {
       case 'success':
         if (interactive === true) {
+          logger.info({ interactive, pipelineState }, 'do not exit interactive mode');
           return;
         }
         exitView();
       case 'error':
-        if (interactive === true || interactive === 'error') {
+        if (interactive === true || interactive === 'warning' || interactive === 'error') {
+          logger.info({ interactive, pipelineState }, 'do not exit interactive mode');
           return;
         }
         exitView();
         break;
       case 'warning':
-        if (interactive === true || interactive === 'warning' || interactive === 'error') {
+        if (interactive === true || interactive === 'warning') {
+          logger.info({ interactive, pipelineState }, 'do not exit interactive mode');
           return;
         }
         exitView();
         break;
     }
-  }, [exitView, interactive, pipelineState]);
+  }, [exitView, interactive, logger, pipelineState]);
 
   // Update external pipeline state
   useEffect(() => {

@@ -30,14 +30,18 @@ export const updateStageState = (
 
   //#region Update
   const stageJobs = results.filter((a) => a.job.stageId === stageState.id);
-  const failedJobs = stageJobs.filter((a) => a.code !== 0);
-  const allowedToFailJobs = failedJobs.filter((a) => a.job.allowedToFail === true);
+  const failedJobs = stageJobs.filter((a) => a.code !== 0 && !a.job.allowedToFail);
+  const allowedToFailJobs = stageJobs.filter((a) => a.code !== 0 && a.job.allowedToFail);
+  _logger.info({ allowedToFailJobs, failedJobs, stageJobs }, 'aaaaaaaaaaaaaaaaaaa');
   const status =
-    failedJobs.length === 0 ? 'success' : failedJobs.length === allowedToFailJobs.length ? 'warning' : 'error';
+    failedJobs.length === 0 && allowedToFailJobs.length === 0
+      ? 'success'
+      : failedJobs.length === 0 && allowedToFailJobs.length > 0
+        ? 'warning'
+        : 'error';
   return {
     ...stageState,
     progress: 100,
-    // TODO What if no success!
     status,
     timeWorkerMs: stageState.startTimeMs ? performance.now() - stageState.startTimeMs : undefined,
   };
