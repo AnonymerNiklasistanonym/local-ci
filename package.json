@@ -9,14 +9,14 @@
     "url": "git+https://github.com/AnonymerNiklasistanonym/local-ci.git"
   },
   "bin": {
-    "local-ci": "dist/main.mjs"
+    "local-ci": "dist/cli.mjs"
   },
   "files": [
     "dist/",
     "README.md"
   ],
   "type": "module",
-  "main": "dist/main.mjs",
+  "main": "dist/cli.mjs",
   "imports": {
     "#local-ci/*": "./src/*",
     "#root/*": "./*"
