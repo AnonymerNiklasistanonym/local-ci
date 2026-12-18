@@ -1,5 +1,6 @@
 import type { Worker } from 'worker_threads';
 
+import { useWindowSize } from 'ink';
 import type { Logger } from 'pino';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -16,6 +17,7 @@ interface UseJobsProps {
 }
 
 export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
+  const { columns } = useWindowSize();
   const [stageStates, setStageStates] = useState<StageState[]>([]);
   const [jobStates, setJobStates] = useState<JobState[]>([]);
   const [pipelineState, setPipelineState] = useState<PipelineState>(undefined);
@@ -74,6 +76,8 @@ export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
                 workersRef.current.push(createdWorker);
               },
               abortController.signal,
+              // Remove some columns to fit into the terminal window
+              columns - 10,
               logger,
               logFilePrefix ? `${logFilePrefix}_worker_${job.id}.log` : undefined,
             );
@@ -141,7 +145,7 @@ export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
     },
     // TODO Find a better solution
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-    [logFilePrefix, logger, runId, stages],
+    [columns, logFilePrefix, logger, runId, stages],
   );
 
   const reset = useCallback(() => {

@@ -25,87 +25,68 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
   }
   // > Job is not running any more
   // TODO Why? Was it because of the logs?
-  if (jobState.status !== 'running' && jobState.status !== 'created' && msg.type !== 'exit') {
+  if (jobState.status !== 'running' && jobState.status !== 'created' && msg.type !== 'exit:worker') {
     logger.warn({ msg }, 'Tried to update a job that was not running any more');
     return jobState;
   }
   //#endregion
 
   //#region Update
-  if (msg.type === 'start') {
-    logger.debug({ job, jobId: job.id, msg }, 'worker started');
-    return { ...jobState, progress: 0, status: 'running' };
+  logger.debug({ jobId: job.id, msg });
+  if (msg.type === 'start:worker') {
+    return { ...jobState, logs: [msg.log], progress: 0, status: 'created' };
   }
   if (msg.type === 'start:command') {
-    logger.debug({ jobId: job.id, msg }, 'worker started with command');
-    return { ...jobState };
+    return { ...jobState, logs: [...jobState.logs, msg.log], status: 'running' };
   }
   if (msg.type === 'stdout' || msg.type === 'stderr') {
-    logger.debug({ jobId: job.id, msg });
     return {
       ...jobState,
       logs: [...jobState.logs, msg.log],
     };
   }
-  if (msg.type === 'command') {
-    logger.debug({ jobId: job.id, msg });
+  if (msg.type === 'exit:command') {
+    const [, , { progress }] = msg.log;
     return {
       ...jobState,
       logs: [...jobState.logs, msg.log],
+      progress,
     };
   }
-  if (msg.type === 'command:status') {
-    logger.debug({ jobId: job.id, msg });
+  if (msg.type === 'exit:commands') {
+    const [, , { exitCodeCommands }] = msg.log;
     return {
       ...jobState,
+      exitCode: exitCodeCommands,
       logs: [...jobState.logs, msg.log],
-    };
-  }
-  if (msg.type === 'done:command') {
-    logger.debug({ exitCode: msg.code, jobId: job.id, msg }, 'worker done with command');
-    return {
-      ...jobState,
-      exitCode: msg.code,
-      logs: msg.logs,
-      progress: msg.progress,
-      // Only update this one when the worker is 100% done
-      //timeWorkerMs: msg.timeWorkerMs,
+      status: exitCodeCommands === 0 ? 'success' : job.allowedToFail ? 'warning' : 'error',
     };
   }
   if (msg.type === 'error') {
     logger.error({ jobId: job.id, msg }, 'worker encountered an error');
-    // TODO Terminate on error
-    // TODO Log error
-    return { ...jobState };
+    return {
+      ...jobState,
+      exitCode: 1,
+      logs: [...jobState.logs, msg.log],
+      status: 'error',
+    };
   }
   if (msg.type === 'abort') {
     logger.error({ jobId: job.id, msg }, 'worker was aborted');
-    // TODO Terminate on error
     return {
       ...jobState,
+      exitCode: 1,
       logs: [...jobState.logs, msg.log],
       status: 'abort',
-      timeWorkerMs: msg.timeWorkerMs,
     };
   }
-  if (msg.type === 'done') {
-    logger.debug({ exitCode: msg.code, jobId: job.id, msg }, 'worker done with commands');
-    // TODO Terminate on error
-    return {
-      ...jobState,
-      exitCode: msg.code,
-      logs: msg.logs,
-      progress: 100,
-      status: msg.code === 0 ? 'success' : job.allowedToFail ? 'warning' : 'error',
-      timeWorkerMs: msg.timeWorkerMs,
-    };
-  }
-  if (msg.type === 'exit') {
-    logger.debug({ exitCode: msg.log[2].exitCode, jobId: job.id, msg }, 'worker process exited');
+  if (msg.type === 'exit:worker') {
+    const [, , { timeMsWorker }] = msg.log;
     return {
       ...jobState,
       logs: [...jobState.logs, msg.log],
-      timeWorkerMs: msg.timeWorkerMs,
+      progress: 100,
+      timeWorkerMs: timeMsWorker,
     };
   }
   return jobState;

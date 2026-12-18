@@ -1,8 +1,10 @@
 import { Badge } from '@inkjs/ui';
 import { Box, Text } from 'ink';
+import { useTranslation } from 'react-i18next';
 
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
 import { humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
+import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import type { WorkerLog } from '#local-ci/workers/messages.js';
 
 interface RunJobLogProps {
@@ -10,50 +12,102 @@ interface RunJobLogProps {
   showTimestamps?: boolean;
 }
 
-export const RunJobLog = ({ log: [timestamp, type, message, shell], showTimestamps }: RunJobLogProps) => {
+export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
+  const [timestamp, type, message] = log;
+  const verbose = useSettingsStore((s) => s.verbose);
+  const { t } = useTranslation();
+
   const timestampPrefix = showTimestamps ? (
     <Text color="gray" dimColor>
       {humanTimestamp(timestamp)}
     </Text>
   ) : null;
+  const verboseInfo = verbose ? (
+    <Text color="gray" dimColor>
+      {JSON.stringify(log)}
+    </Text>
+  ) : null;
 
-  return type === 'command' ? (
-    <Box gap={1}>
-      {timestampPrefix}
-      <Text color="gray" bold>
-        $ {message}
-      </Text>
-      {shell && <Badge color="blue">{shell.name}</Badge>}
-      {shell && (
-        <Text color="gray" dimColor>
-          ({shell.file} {shell.args.join(' ')})
+  if (!verbose && type === 'exit:commands') {
+    return null;
+  }
+
+  const elements =
+    type === 'start:worker' ? (
+      <>
+        <Badge color="gray">{t('logs-start-thread', { thread: message.threadId })}</Badge>
+        {message.allowedToFail === true && <Badge color="yellow">{t('logs-allowed-to-fail')}</Badge>}
+        {message.allowedToFail === 'subcommands' && (
+          <Badge color="yellow">{t('logs-allowed-to-fail-subcommands')}</Badge>
+        )}
+      </>
+    ) : type === 'start:command' ? (
+      <>
+        <Text color="gray" bold>
+          $ {message.parsedCommand}
         </Text>
-      )}
-    </Box>
-  ) : type === 'command:status' ? (
-    <Box gap={1}>
-      {timestampPrefix}
-      {message.exitCode !== undefined && message.exitCode !== 0 && <Badge color={'red'}>{message.exitCode}</Badge>}
-      <Text color="gray" dimColor>
-        {`[${[message.error && `ERROR(${message.error})`, humanTimeDuration(message.timeMs)]
-          .filter(Boolean)
-          .join(', ')}]`}
-      </Text>
-    </Box>
-  ) : type === 'abort' ? (
-    <Box gap={1}>
-      {timestampPrefix}
-      <Badge color="cyan">ABORT{typeof message.reason === 'string' ? `: ${message.reason}` : ''}</Badge>
-    </Box>
-  ) : type === 'exit' ? (
-    <Box gap={1}>
-      {timestampPrefix}
-      <Badge color="black">EXIT: {message.exitCode}</Badge>
-    </Box>
-  ) : (
-    <Box gap={1}>
-      {timestampPrefix}
+        <Text color="gray" dimColor>
+          [{message.commandsIndex}/{message.commands}]
+        </Text>
+        {message.customShell && <Badge color="blue">{message.customShell.name}</Badge>}
+        {message.customShell && (
+          <Text color="gray" dimColor>
+            ({message.customShell.file} {message.customShell.args.join(' ')})
+          </Text>
+        )}
+      </>
+    ) : type === 'exit:command' ? (
+      <>
+        {message.exitCodeCommand === 0 && (
+          <Badge color={'green'}>{t('logs-exit-code-command', { code: message.exitCodeCommand })}</Badge>
+        )}
+        {message.exitCodeCommand !== 0 &&
+          (message.allowedToFail ? (
+            <Badge color={'yellow'}>{t('logs-exit-code-command', { code: message.exitCodeCommand })}</Badge>
+          ) : (
+            <Badge color={'red'}>{t('logs-exit-code-command', { code: message.exitCodeCommand })}</Badge>
+          ))}
+        <Text color="gray" dimColor>
+          {humanTimeDuration(message.timeMsCommand)}
+        </Text>
+      </>
+    ) : type === 'exit:commands' ? (
+      <>
+        {message.exitCodeCommands !== undefined && message.exitCodeCommands !== 0 && (
+          <Badge color={'red'}>{t('logs-exit-code-commands', { code: message.exitCodeCommands })}</Badge>
+        )}
+        <Text color="gray" dimColor>
+          {humanTimeDuration(message.timeMsCommands)}
+        </Text>
+      </>
+    ) : type === 'error' ? (
+      <Badge color="red">
+        {t('logs-error-message', {
+          message: typeof message.errorMessage === 'string' ? `: ${message.errorMessage}` : '',
+        })}
+      </Badge>
+    ) : type === 'abort' ? (
+      <Badge color="cyan">
+        {t('logs-abort-message', {
+          message: typeof message.reason === 'string' ? `: ${message.reason}` : '',
+        })}
+      </Badge>
+    ) : type === 'exit:worker' ? (
+      <>
+        <Badge color="gray">{t('logs-exit-code', { code: message.exitCode })}</Badge>
+        <Text color="gray" dimColor>
+          {humanTimeDuration(message.timeMsWorker)}
+        </Text>
+      </>
+    ) : (
       <Text color={type === 'stderr' ? 'yellow' : undefined}>{message.trimEnd()}</Text>
+    );
+
+  return (
+    <Box gap={1}>
+      {timestampPrefix}
+      {elements}
+      {verboseInfo}
     </Box>
   );
 };

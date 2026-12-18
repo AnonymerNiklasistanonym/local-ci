@@ -50,7 +50,10 @@ export const command = new Command()
   .option('-t, --timestamps', 'show timestamps in logs', false)
   .option('-v, --verbose', 'show extra info', false)
   .addOption(
-    new Option('--log-level-console <level>', 'set a custom log level for the console logger')
+    new Option(
+      '--log-level-console <level>',
+      'set a custom log level for the console logger (set to silent during fullscreen)',
+    )
       .choices(Object.values(pino.levels.labels))
       .default('warn'),
   )

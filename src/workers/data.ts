@@ -6,6 +6,8 @@ export interface WorkerData {
   jobId: string;
   /** The commands that should be executed */
   commands: Commands;
+  /** How big should the output be */
+  columns?: number;
   /** The working directory in which the commands should be executed */
   cwd?: string;
   /** The log file prefix (if a log file should be created) */

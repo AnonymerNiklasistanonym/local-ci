@@ -5,7 +5,7 @@
     {
       "name": "default",
       "variables": {
-        "SECONDS": "10"
+        "SECONDS": "2"
       }
     }
   ],
@@ -29,6 +29,7 @@
             "commands": {
               "default": [
                 ["npm", "run", "format:check"],
+                ["sleep", "${LOCAL_CI:SECONDS}"],
                 ["sleep", "${LOCAL_CI:SECONDS}"]
               ],
               "win32": [
@@ -38,8 +39,7 @@
                   "shell": "pwsh"
                 }
               ]
-            },
-            "cwd": "."
+            }
           },
           {
             "name": "format:fix",

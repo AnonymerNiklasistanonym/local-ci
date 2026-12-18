@@ -13,6 +13,7 @@ import { PRODUCTION } from '#local-ci/env.js';
 import { initI18n } from '#local-ci/i18n/index.js';
 import { App } from '#local-ci/ui/App.js';
 import { FilterInfo } from '#local-ci/ui/components/FilterInfo.js';
+import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
 import type { CommandOptions, CommandReturnValue, Mode } from './index.js';
@@ -27,7 +28,11 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
     }
     const logFilePrefix = options.logDir ? resolve(join(options.logDir, `${name}_${getTimeStampHour()}`)) : undefined;
     const logFile = options.logDir ? join(options.logDir, `${name}_${getTimeStampHour()}.log`) : undefined;
-    logger = createLogger(logFile, options.logLevelConsole, options.logDir ? options.logLevelFile : 'silent');
+    logger = createLogger(
+      logFile,
+      options.fullscreen ? 'silent' : options.logLevelConsole,
+      options.logDir ? options.logLevelFile : 'silent',
+    );
 
     if (options.verbose) {
       process.stderr.write(`${pkg.name} v${pkg.version}${PRODUCTION ? '' : ' [dev build]'}\n`);
@@ -55,6 +60,11 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
       });
       console.log(filterInfo);
     }
+
+    // Seed the store BEFORE rendering
+    useSettingsStore.getState().init({
+      verbose: options.verbose,
+    });
 
     let result: CommandReturnValue;
     if (options.fullscreen) {

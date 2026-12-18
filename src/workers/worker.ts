@@ -10,19 +10,23 @@ import { stamp } from 'liepoch';
 
 import type { WorkerData } from './data.js';
 import type {
+  CommandOutputMessage,
+  ExitCommandMessage,
+  ExitCommandsMessage,
+  StartCommandMessage,
+  WorkerAbortMessage,
+  WorkerErrorMessage,
+  WorkerExitMessage,
   WorkerLog,
-  WorkerLogAbort,
-  WorkerLogCmd,
-  WorkerLogExit,
-  WorkerLogStdoutStderr,
   WorkerMessage,
+  WorkerStartMessage,
 } from './messages.js';
 import { SHELLS } from './shells.js';
 
 const WAIT_FOR_HOST_TRIGGER = false;
 
 // Get data with which the worker is started
-const { allowedToFail, commands, cwd, jobId, logFile, spawnLockBuffer } = workerData as WorkerData;
+const { allowedToFail, columns, commands, cwd, jobId, logFile, spawnLockBuffer } = workerData as WorkerData;
 
 /** On Windows lock spawn calls so they do not depend on each other for some reason */
 const spawnLock = spawnLockBuffer ? new Int32Array(spawnLockBuffer) : undefined;
@@ -40,30 +44,53 @@ const log = async (tag: string, extra?: unknown) => {
   }
 };
 
-log('worker was spawned', workerData);
+await log('start');
 const startedAtGlobal = performance.now();
 
-const send = async (msg: WorkerMessage) => {
+const send = async (msg: WorkerMessage): Promise<WorkerLog> => {
   await log('send message', msg);
   parentPort!.postMessage(msg, {});
+  return msg.log;
 };
 
-const main = async () => {
-  send({ jobId, threadId, type: 'start' });
+const getJobProgress = <T>(index: number, elements: T | T[]) =>
+  (index / (Array.isArray(elements) ? elements : [elements]).length) * 100;
+
+const logs: WorkerLog[] = [];
+
+const onExit = async (exitCode = 0) => {
+  logs.push(
+    await send({
+      jobId,
+      log: [stamp(), 'exit:worker', { exitCode, timeMsWorker: performance.now() - startedAtGlobal }],
+      type: 'exit:worker',
+    } satisfies WorkerExitMessage),
+  );
+  await log('exit');
+  process.exit(exitCode);
+};
+
+const main = async (): Promise<number> => {
   const startedAt = performance.now();
-  const logs: WorkerLog[] = [];
+  logs.push(
+    await send({
+      jobId,
+      log: [stamp(), 'start:worker', { allowedToFail, threadId }],
+      type: 'start:worker',
+    } satisfies WorkerStartMessage),
+  );
 
   try {
     let indexCommand = 0;
     let finalExitCode: number | null = 0;
-    for (const command of Array.isArray(commands) ? commands : [commands]) {
+    const commandList = Array.isArray(commands) ? commands : [commands];
+    for (const command of commandList) {
       let currentExitCode: number | null = 0;
       indexCommand++;
 
       let file: string;
       let args: string[];
       let shell: boolean;
-      const logsCommand: WorkerLog[] = [];
 
       const startedAtCommand = performance.now();
 
@@ -122,35 +149,46 @@ const main = async () => {
       } else {
         throw Error("Command can't be parsed");
       }
-      const logMsgCmd: WorkerLogCmd = [
-        stamp(),
-        'command',
-        typeof parsedCommand === 'string' ? parsedCommand : parsedCommand.join(' '),
-        shellKind === 'default'
-          ? undefined
-          : { args: [...(argsShell ?? []), flagShell], file: fileShell, name: shellKind },
-      ];
-      logsCommand.push(logMsgCmd);
-      await send({
-        indexCommand,
-        jobId,
-        log: logMsgCmd,
-        type: 'command',
-      });
-
-      await send({
-        command: parsedCommand,
-        indexCommand,
-        jobId,
-        type: 'start:command',
-      });
 
       const env: NodeJS.ProcessEnv = {
         ...process.env, // Keep existing environment variables (default behavior)
         CLICOLOR_FORCE: '1', // Force color output (fallow)
-        // COLUMNS: '120', // Size of the output
+        ...(columns
+          ? {
+              COLUMNS: `${columns}`, // Size of the output
+            }
+          : {}),
         FORCE_COLOR: '1', // Force color output (vite)
       } as const;
+
+      logs.push(
+        await send({
+          jobId,
+          log: [
+            stamp(),
+            'start:command',
+            {
+              args,
+              commands: commandList.length,
+              commandsIndex: indexCommand,
+              customShell:
+                shellKind in SHELLS
+                  ? {
+                      args: [flagShell],
+                      file: fileShell,
+                      name: shellKind,
+                    }
+                  : undefined,
+              env,
+              file,
+              parsedCommand: typeof parsedCommand === 'string' ? parsedCommand : parsedCommand.join(' '),
+              shell,
+            },
+          ],
+          type: 'start:command',
+        } satisfies StartCommandMessage),
+      );
+
       /**
        * Capture output without input: The index corresponds to the child process's standard streams:
        * - 0: stdin (ignore = Child receives no input)
@@ -200,69 +238,55 @@ const main = async () => {
         }
 
         child.stdout.on('data', async (d: Buffer) => {
-          const logMsg: WorkerLogStdoutStderr = [stamp(), 'stdout', d.toString()];
-          logsCommand.push(logMsg);
-          await send({
-            indexCommand,
-            jobId,
-            log: logMsg,
-            type: 'stdout',
-          });
+          logs.push(
+            await send({
+              jobId,
+              log: [stamp(), 'stdout', d.toString()],
+              type: 'stdout',
+            } satisfies CommandOutputMessage),
+          );
         });
         child.stderr.on('data', async (d: Buffer) => {
-          const logMsg: WorkerLogStdoutStderr = [stamp(), 'stderr', d.toString()];
-          logsCommand.push(logMsg);
-          await send({
-            indexCommand,
-            jobId,
-            log: logMsg,
-            type: 'stderr',
-          });
+          logs.push(
+            await send({
+              jobId,
+              log: [stamp(), 'stderr', d.toString()],
+              type: 'stderr',
+            } satisfies CommandOutputMessage),
+          );
         });
 
         child.on('error', async (err) => {
-          await send({
-            indexCommand,
-            jobId,
-            text: err.message,
-            type: 'error',
-          });
-          logsCommand.push([
-            stamp(),
-            'command:status',
-            { error: err.message, timeMs: performance.now() - startedAtCommand },
-          ] as WorkerLog);
-          await send({
-            code: 1,
-            indexCommand,
-            jobId,
-            logs: logsCommand,
-            progress: (indexCommand / (Array.isArray(parsedCommand) ? parsedCommand : [parsedCommand]).length) * 100,
-            timeWorkerMs: performance.now() - startedAtCommand,
-            type: 'done:command',
-          });
-          resolve(1);
+          logs.push(
+            await send({
+              jobId,
+              log: [stamp(), 'error', { errorMessage: err instanceof Error ? err.message : JSON.stringify(err) }],
+              type: 'error',
+            } satisfies WorkerErrorMessage),
+          );
+          await onExit(1);
         });
 
         child.on('close', async (code) => {
-          logsCommand.push([
-            stamp(),
-            'command:status',
-            { exitCode: code ?? 0, timeMs: performance.now() - startedAtCommand },
-          ]);
-          await send({
-            code: code ?? 0,
-            indexCommand,
-            jobId,
-            logs: logsCommand,
-            progress: (indexCommand / (Array.isArray(parsedCommand) ? parsedCommand : [parsedCommand]).length) * 100,
-            timeWorkerMs: performance.now() - startedAtCommand,
-            type: 'done:command',
-          });
+          logs.push(
+            await send({
+              jobId,
+              log: [
+                stamp(),
+                'exit:command',
+                {
+                  allowedToFail,
+                  exitCodeCommand: code ?? 0,
+                  progress: getJobProgress(indexCommand, parsedCommand),
+                  timeMsCommand: performance.now() - startedAtCommand,
+                },
+              ],
+              type: 'exit:command',
+            } satisfies ExitCommandMessage),
+          );
           resolve(code ?? 0);
         });
       });
-      logs.push(...logsCommand);
 
       // Make sure that a bad final exit code is not being changed to a good exit code
       // TODO Maybe change the API to have a return value with multiple exit codes?
@@ -272,61 +296,47 @@ const main = async () => {
 
       // Abort command execution if a command does not exit with success
       if (currentExitCode !== 0 && allowedToFail !== 'subcommands') {
-        await send({
-          code: currentExitCode,
-          jobId,
-          logs,
-          timeWorkerMs: performance.now() - startedAt,
-          type: 'done',
-        });
-        return;
+        break;
       }
     }
-    await send({
-      code: finalExitCode,
-      jobId,
-      logs,
-      timeWorkerMs: performance.now() - startedAt,
-      type: 'done',
-    });
+    logs.push(
+      await send({
+        jobId,
+        log: [
+          stamp(),
+          'exit:commands',
+          {
+            exitCodeCommands: finalExitCode,
+            timeMsCommands: performance.now() - startedAt,
+          },
+        ],
+        type: 'exit:commands',
+      } satisfies ExitCommandsMessage),
+    );
     await log('done');
+    return finalExitCode;
   } catch (err) {
-    await send({
-      jobId,
-      text: err instanceof Error ? err.message : JSON.stringify(err),
-      type: 'error',
-    });
-    await send({
-      code: -1,
-      jobId,
-      logs,
-      timeWorkerMs: performance.now() - startedAt,
-      type: 'done',
-    });
+    logs.push(
+      await send({
+        jobId,
+        log: [stamp(), 'error', { errorMessage: err instanceof Error ? err.message : JSON.stringify(err) }],
+        type: 'error',
+      } satisfies WorkerErrorMessage),
+    );
+    return 1;
   }
-};
-
-const onExit = async (exitCode: number) => {
-  const logMsg: WorkerLogExit = [stamp(), 'exit', { exitCode }];
-  // TODO Find better solution than broken timeWorkerMs
-  await send({ jobId, log: logMsg, timeWorkerMs: performance.now() - startedAtGlobal, type: 'exit' });
-  await log('worker exit', { exitCode });
-  await log('exit');
 };
 
 parentPort?.on('message', async (msg) => {
   await log('received other host message', msg);
   if (msg.type === 'abort') {
-    // TODO Add type to abort message
-    const logMsg: WorkerLogAbort = [stamp(), 'abort', { reason: msg.reason }];
-    await send({
-      jobId,
-      log: logMsg,
-      // TODO Find better solution than broken timeWorkerMs
-      timeWorkerMs: performance.now() - startedAtGlobal,
-      type: 'abort',
-    });
-    // TODO Cleanup?
+    logs.push(
+      await send({
+        jobId,
+        log: [stamp(), 'abort', { reason: msg.reason ?? undefined }],
+        type: 'abort',
+      } satisfies WorkerAbortMessage),
+    );
     await onExit(1);
   }
 });
@@ -337,15 +347,15 @@ if (WAIT_FOR_HOST_TRIGGER) {
 
   parentPort!.once('message', async (msgHost) => {
     await log('received host message', msgHost);
-    await main();
-    process.exit(1);
+    const exitCode = await main();
+    await onExit(exitCode);
   });
 } else {
-  await main();
-  process.exit(1);
+  const exitCode = await main();
+  await onExit(exitCode);
 }
 
 // Triggered by process.exit
-process.on('exit', async (exitCode) => {
-  await onExit(exitCode);
+process.on('exit', async () => {
+  await log('exit');
 });

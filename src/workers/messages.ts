@@ -1,97 +1,91 @@
-type WorkerLogTimestamp = string;
+type Timestamp = string;
 
-export type WorkerLogStdoutStderr = [WorkerLogTimestamp, 'stdout' | 'stderr', string];
-// Include the shell if one was used
-export type WorkerLogCmd = [
-  WorkerLogTimestamp,
-  'command',
-  string,
-  (
-    | {
-        file: string;
-        args: string[];
-        name: string;
-      }
-    | undefined
-  ),
-];
-type WorkerLogCmdStatus = [WorkerLogTimestamp, 'command:status', { exitCode?: number; error?: string; timeMs: number }];
-export type WorkerLogAbort = [WorkerLogTimestamp, 'abort', { reason?: string }];
-export type WorkerLogExit = [WorkerLogTimestamp, 'exit', { exitCode: number }];
+export type CustomShellInfo = {
+  name: string;
+  file: string;
+  args: string[];
+};
 
-/** The data structure for logs from the worker */
+export type ShellInfo = {
+  file: string;
+  args: string[];
+  shell: boolean;
+  customShell?: CustomShellInfo;
+  parsedCommand: string;
+  env: NodeJS.ProcessEnv;
+  commands: number;
+  commandsIndex: number;
+};
+
 export type WorkerLog =
-  | WorkerLogStdoutStderr
-  // Include the shell if one was used
-  | WorkerLogCmd
-  | WorkerLogCmdStatus
-  | WorkerLogAbort
-  | WorkerLogExit;
+  | [Timestamp, 'stdout', string]
+  | [Timestamp, 'stderr', string]
+  | [Timestamp, 'abort', { reason?: string }]
+  | [Timestamp, 'start:worker', { threadId: number; allowedToFail?: boolean | 'subcommands' }]
+  | [Timestamp, 'exit:worker', { exitCode: number; timeMsWorker: number }]
+  | [Timestamp, 'error', { errorMessage: string }]
+  | [Timestamp, 'start:command', ShellInfo]
+  | [
+      Timestamp,
+      'exit:command',
+      { exitCodeCommand: number; timeMsCommand: number; progress: number; allowedToFail?: boolean | 'subcommands' },
+    ]
+  | [Timestamp, 'exit:commands', { exitCodeCommands: number; timeMsCommands: number }];
 
-/** Messages sent from Worker to main thread */
+export type WorkerLogKind = WorkerLog[1];
+export type WorkerLogOf<K extends WorkerLogKind> = Extract<WorkerLog, [Timestamp, K, ...unknown[]]>;
+
+type JobScoped = { jobId: string };
+type CommandScoped = JobScoped & {};
+
+//#region Worker Message
+export type WorkerStartMessage = JobScoped & { type: 'start:worker'; log: WorkerLogOf<'start:worker'> };
+
+export type WorkerExitMessage = JobScoped & { type: 'exit:worker'; log: WorkerLogOf<'exit:worker'> };
+//#endregion
+
+//#region Command Message
+export type StartCommandMessage = CommandScoped & {
+  type: 'start:command';
+  log: WorkerLogOf<'start:command'>;
+};
+
+export type CommandOutputMessage = CommandScoped & {
+  type: 'stdout' | 'stderr';
+  log: WorkerLogOf<'stdout' | 'stderr'>;
+};
+
+export type ExitCommandMessage = CommandScoped & {
+  type: 'exit:command';
+  log: WorkerLogOf<'exit:command'>;
+};
+//#endregion
+
+//#region Commands Message
+export type ExitCommandsMessage = JobScoped & {
+  type: 'exit:commands';
+  log: WorkerLogOf<'exit:commands'>;
+};
+
+export type WorkerAbortMessage = JobScoped & {
+  type: 'abort';
+  log: WorkerLogOf<'abort'>;
+};
+
+export type WorkerErrorMessage = JobScoped & {
+  type: 'error';
+  log: WorkerLogOf<'error'>;
+};
+//#endregion
+
+//#region Union
 export type WorkerMessage =
-  // Worker was started
-  | { type: 'start'; jobId: string; threadId: number }
-  // A command (of a list of commands) was started
-  | { type: 'start:command'; jobId: string; command: string | string[]; indexCommand: number }
-  // A command resulted in stdout/stderr output
-  | {
-      type: 'stdout' | 'stderr';
-      jobId: string;
-      indexCommand: number;
-      log: WorkerLogStdoutStderr;
-    }
-  | {
-      type: 'command';
-      jobId: string;
-      indexCommand: number;
-      log: WorkerLogCmd;
-    }
-  | {
-      type: 'command:status';
-      jobId: string;
-      indexCommand: number;
-      log: WorkerLogCmdStatus;
-    }
-  // There was an error while running the command
-  | { type: 'error'; jobId: string; indexCommand?: number; text: string }
-  // A command was executed
-  | {
-      type: 'done:command';
-      jobId: string;
-      indexCommand: number;
-      progress: number;
-      /** The code with which the command terminated */
-      code: number;
-      /** TODO: Sometimes logs do not seem to be transmitted in time so send all logs again */
-      logs: WorkerLog[];
-      timeWorkerMs: number;
-    }
-  // Worker is done
-  | {
-      type: 'done';
-      jobId: string;
-      /** The code with which the last command terminated */
-      code: number;
-      /** TODO: Sometimes logs do not seem to be transmitted in time so send all logs again */
-      logs: WorkerLog[];
-      timeWorkerMs: number;
-    }
-  // Worker process exited
-  // TODO: Does this make sense?
-  | {
-      type: 'exit';
-      jobId: string;
-      /** The code with which the worker terminated */
-      log: WorkerLogExit;
-      timeWorkerMs: number;
-    }
-  // Worker process aborted
-  // TODO: Does this make sense?
-  | {
-      type: 'abort';
-      jobId: string;
-      /** The reason for the abort */
-      log: WorkerLogAbort;
-      timeWorkerMs: number;
-    };
+  | WorkerStartMessage
+  | StartCommandMessage
+  | CommandOutputMessage
+  | ExitCommandMessage
+  | ExitCommandsMessage
+  | WorkerExitMessage
+  | WorkerAbortMessage
+  | WorkerErrorMessage;
+//#endregion

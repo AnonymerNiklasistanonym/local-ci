@@ -28,6 +28,7 @@ export const createWorkerJob = (
   onMessage: (msg: WorkerMessage) => void,
   onWorkerCreation: (worker: Worker) => void,
   abortSignal: AbortSignal,
+  columns: number,
   logger: Logger,
   logFile?: string,
 ) =>
@@ -35,6 +36,7 @@ export const createWorkerJob = (
     const worker = createWorker(
       {
         allowedToFail: job.allowedToFail,
+        columns,
         commands: getPlatformCommands(job.commands),
         cwd: job.cwd,
         jobId: job.id,
@@ -53,9 +55,10 @@ export const createWorkerJob = (
     });
     worker.on('message', (msg: WorkerMessage) => {
       logger.debug({ id: job.id, type: msg.type }, 'Worker: message');
-      if (msg.type === 'done') {
-        logger.debug({ code: msg.code, id: job.id }, 'Worker: done');
-        code = msg.code;
+      if (msg.type === 'exit:worker') {
+        const [, , { exitCode }] = msg.log;
+        logger.debug({ code: exitCode, id: job.id }, 'Worker: done');
+        code = exitCode;
       }
     });
     worker.on('exit', () => {

@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { ProgressBar, ThemeProvider } from '@inkjs/ui';
 import clipboardy from 'clipboardy';
 import { Box, Text, renderToString, useApp, useInput, useWindowSize } from 'ink';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
@@ -11,6 +11,7 @@ import { humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
 import { ManualExit } from '#local-ci/ui/components/ManualExit.js';
 import { statusColor } from '#local-ci/ui/constants/status.js';
+import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import { progressBarTheme } from '#local-ci/ui/theme/index.js';
 import type { JobState, PipelineState } from '#local-ci/workers/states.js';
 
@@ -26,35 +27,36 @@ interface RunViewProps extends GenericViewProps {
   setPipelineState: (pipelineState: PipelineState) => void;
 }
 
-const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true) => {
+const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true, verbose = false) => {
   clipboardy.writeSync(
     [
       `${createJobStateDisplayName(jobStage)} [${createJobStateInfo(jobStage, true).join(', ')}]`,
-      ...jobStage.logs.map(([timestamp, type, message]) => {
-        const timestampString = showTimestamps
-          ? timestamp
-            ? `[${humanTimestamp(timestamp)}] `
-            : '[todo timestamp missing] '
-          : '';
-        switch (type) {
-          case 'abort':
-            return `${timestampString}$ <ABORT: ${message.reason}>`;
-          case 'exit':
-            return `${timestampString}$ <EXIT: ${message.exitCode}>`;
-          case 'command':
-            return `${timestampString}$ ${message}`;
-          case 'command:status':
-            return `${timestampString}[${[
-              message.error && `ERROR(${message.error})`,
-              message.exitCode,
-              humanTimeDuration(message.timeMs),
-            ]
-              .filter((a): a is string => Boolean(a))
-              .join(', ')}]`;
-          default:
-            const updatedMessage = stripAnsiSymbols ? stripVTControlCharacters(message) : message;
-            return `${timestampString}${updatedMessage.trimEnd()}`;
-        }
+      ...jobStage.logs.map((log) => {
+        const [timestamp, type, message] = log;
+        const timestampString = showTimestamps && timestamp ? `[${humanTimestamp(timestamp)}] ` : '';
+        const renderedMessage = (): string => {
+          switch (type) {
+            case 'start:worker':
+              return `<START: using thread ${message.threadId}>`;
+            case 'abort':
+              return `<ABORT: ${message.reason}>`;
+            case 'error':
+              return `<ERROR: ${message.errorMessage}>`;
+            case 'exit:worker':
+              return `<EXIT: ${message.exitCode} | ${humanTimeDuration(message.timeMsWorker)}>`;
+            case 'start:command':
+              return `$ ${message.parsedCommand}`;
+            case 'stdout':
+            case 'stderr':
+              const updatedMessage = stripAnsiSymbols ? stripVTControlCharacters(message) : message;
+              return updatedMessage.trimEnd();
+            case 'exit:command':
+              return `<EXIT_COMMAND: ${message.exitCodeCommand} | ${humanTimeDuration(message.timeMsCommand)}>`;
+            case 'exit:commands':
+              return `<EXIT_COMMANDS: ${message.exitCodeCommands} | ${humanTimeDuration(message.timeMsCommands)}>`;
+          }
+        };
+        return `${timestampString}${renderedMessage()}${verbose ? ` ${JSON.stringify(log)}` : ''}`;
       }),
     ].join('\n'),
   );
@@ -86,6 +88,23 @@ export function RunView({
   const showInstructions = interactive || !pipelineState;
 
   const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);
+
+  const verbose = useSettingsStore((s) => s.verbose);
+
+  const overallProgress = useMemo(() => {
+    if (jobStates.length === 0) return 0;
+    const currentJobProgress =
+      jobStates.map((job) => job.progress).reduce((sum, curr) => sum + curr) / jobStates.length;
+    const currentStageProgress =
+      stageStates.map((stage) => stage.progress).reduce((sum, curr) => sum + curr) / stageStates.length;
+    if (currentStageProgress === 100) {
+      return currentStageProgress;
+    }
+    return (
+      (currentJobProgress + stageStates.filter((stage) => stage.progress === 100).length * 100) /
+      config.pipeline.stages.length
+    );
+  }, [config.pipeline.stages, jobStates, stageStates]);
 
   const additionalOutput = useCallback(
     () =>
@@ -175,7 +194,7 @@ export function RunView({
     }
     if (input.toLowerCase() === 'l' && activeJob) {
       logger.debug(`User pressed ${input} to copy the current logs`);
-      copyLogs(activeJob, showTimestamps, input === 'l');
+      copyLogs(activeJob, showTimestamps, input === 'l', verbose);
     }
     if (input === 't') {
       logger.debug(`User pressed ${input} to toggle timestamps in terminal`);
@@ -244,13 +263,7 @@ export function RunView({
       {showProgressBar && (
         <Box width={columns}>
           <ThemeProvider theme={progressBarTheme}>
-            <ProgressBar
-              value={
-                jobStates.length === 0
-                  ? 0
-                  : jobStates.map((job) => job.progress).reduce((sum, curr) => sum + curr) / jobStates.length
-              }
-            />
+            <ProgressBar value={overallProgress} />
           </ThemeProvider>
         </Box>
       )}

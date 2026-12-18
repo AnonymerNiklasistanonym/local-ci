@@ -18,6 +18,7 @@ import { ErrorView } from './screens/error/Error.js';
 import { GitHookInstallerView } from './screens/hook/GitHookInstallerView.js';
 import { InfoView } from './screens/info/InfoView.js';
 import { RunView } from './screens/run/RunView.js';
+import { useSettingsStore } from './stores/settings.js';
 
 interface AppProps extends CommandOptions {
   mode: Mode;
@@ -32,6 +33,7 @@ export interface GenericViewProps {
   timestamps: boolean;
   logger: Logger;
   logFilePrefix?: string;
+  verbose?: boolean;
 }
 
 export function App({ mode, config: configFile = `.${name}.json`, logger, only, also, skip, ...other }: AppProps) {
@@ -40,6 +42,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
   const [pipelineState, setPipelineState] = useState<PipelineState>();
   const [error, setError] = useState<Error | undefined>();
   const [config, setConfig] = useState<InternalConfig>();
+  const toggleVerbose = useSettingsStore((s) => s.toggleVerbose);
 
   // This hook keeps the process alive and waits for keystrokes
   useInput((input) => {
@@ -60,12 +63,15 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
       exit({ additionalOutput, exitCode: 1 } satisfies CommandReturnValue);
     }
 
+    // Undocumented
     if (input === 'z') {
       const currentIndex = SUPPORTED_LANGUAGES.indexOf(i18n.language as (typeof SUPPORTED_LANGUAGES)[number]);
       const nextLanguage = SUPPORTED_LANGUAGES[(currentIndex + 1) % SUPPORTED_LANGUAGES.length];
 
       void i18n.changeLanguage(nextLanguage);
     }
+
+    if (input === 'v') toggleVerbose();
   });
 
   useEffect(() => {
