@@ -1,4 +1,4 @@
-import { Box, Text } from 'ink';
+import { Box, Text, useWindowSize } from 'ink';
 
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
 import { ElapsedTime } from '#local-ci/ui/components/ElapsedTime.js';
@@ -11,75 +11,89 @@ interface RunPipelineStatusProps {
   activeJob?: JobState;
 }
 
-export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatusProps) => {
+/** Render a stage label to a plain string purely for measurement. */
+const stageLabel = (stage: StageState): string => {
+  const duration = stage.startTimeMs
+    ? stage.timeWorkerMs
+      ? ` (${humanTimeDuration(stage.timeWorkerMs)})`
+      : ' (…)'
+    : '';
+  return `${stage.id} ${stage.name}${duration}`;
+};
+
+const StatusStage = ({ stage, isActive }: { stage: StageState; isActive: boolean }) => {
   return (
-    <Box flexDirection="row" gap={2}>
-      {/* Stages */}
-      <Box flexDirection="column">
-        {stages.map((stage, i) => {
-          const isActive = (activeJob?.id && activeJob.id.startsWith(stage.id)) || false;
-          return (
-            <Box flexDirection="row" key={i}>
-              <Text color={'gray'} bold inverse={isActive}>
-                {stage.id}
-              </Text>
-              <Text color={statusColor[stage.status]} bold inverse={isActive}>
-                {' '}
-                {stage.name}
-              </Text>
-              {stage.startTimeMs && (
-                <Text color={statusColor[stage.status]} inverse={isActive}>
-                  {' '}
-                  (
-                  {stage.timeWorkerMs ? (
-                    humanTimeDuration(stage.timeWorkerMs)
-                  ) : (
-                    <ElapsedTime startTimeMs={stage.startTimeMs} />
-                  )}
-                  )
-                </Text>
-              )}
+    <Box flexDirection="row" flexShrink={0}>
+      <Text color={'gray'} bold inverse={isActive}>
+        {stage.id}
+      </Text>
+      <Text color={statusColor[stage.status]} bold inverse={isActive}>
+        {' '}
+        {stage.name}
+      </Text>
+      {stage.startTimeMs && (
+        <Text color={statusColor[stage.status]} inverse={isActive}>
+          {' '}
+          (
+          {stage.timeWorkerMs ? humanTimeDuration(stage.timeWorkerMs) : <ElapsedTime startTimeMs={stage.startTimeMs} />}
+          )
+        </Text>
+      )}
+    </Box>
+  );
+};
+
+const StatusJob = ({ jobId, job, isActive }: { jobId: string; job: JobState; isActive: boolean }) => {
+  return (
+    <Box flexDirection="row" flexShrink={0}>
+      <Text color={'gray'} inverse={isActive}>
+        {jobId}
+      </Text>
+      <Text color={statusColor[job.status]} inverse={isActive}>
+        {' '}
+        {job.name}
+      </Text>
+      {job.startTimeMs && (
+        <Text color={statusColor[job.status]} inverse={isActive}>
+          {' '}
+          ({job.timeWorkerMs ? humanTimeDuration(job.timeWorkerMs) : <ElapsedTime startTimeMs={job.startTimeMs} />})
+        </Text>
+      )}
+    </Box>
+  );
+};
+
+export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatusProps) => {
+  const { columns } = useWindowSize();
+
+  // Longest stage label determines the fixed left column width (plus the gap)
+  const stageColWidth = Math.max(0, ...stages.map((s) => stageLabel(s).length)) + 2;
+  // The remaining width is for the jobs
+  const jobsWidth = Math.max(1, columns - stageColWidth);
+
+  return (
+    <Box flexDirection="column">
+      {stages.map((stage, indexStage) => {
+        const isStageActive = (activeJob?.id && activeJob.id.startsWith(stage.id)) || false;
+        const stageJobs = jobs.filter((a) => a.id.startsWith(`${stage.id}.`));
+
+        return (
+          <Box flexDirection="row" key={indexStage}>
+            {/* Fixed width stage */}
+            <Box width={stageColWidth} flexShrink={0} marginRight={2}>
+              <StatusStage stage={stage} isActive={isStageActive} />
             </Box>
-          );
-        })}
-      </Box>
-      {/* Jobs */}
-      <Box flexDirection="column">
-        {stages.map((stage, indexStage) => {
-          const stageJobs = jobs.filter((a) => a.id.startsWith(`${stage.id}.`));
-          return (
-            <Box flexDirection="row" key={indexStage} gap={2}>
+
+            {/* Remaining width jobs (wraps) */}
+            <Box flexDirection="row" flexWrap="wrap" columnGap={2} rowGap={0} width={jobsWidth}>
               {stageJobs.map((job, indexJob) => {
                 const jobId = `${indexStage + 1}.${indexJob + 1}`;
-                const isActive = job.id === activeJob?.id;
-                return (
-                  <Box flexDirection="row" key={indexJob}>
-                    <Text color={'gray'} inverse={isActive}>
-                      {jobId}
-                    </Text>
-                    <Text color={statusColor[job.status]} inverse={isActive}>
-                      {' '}
-                      {job.name}
-                    </Text>
-                    {job.startTimeMs && (
-                      <Text color={statusColor[job.status]} inverse={isActive}>
-                        {' '}
-                        (
-                        {job.timeWorkerMs ? (
-                          humanTimeDuration(job.timeWorkerMs)
-                        ) : (
-                          <ElapsedTime startTimeMs={job.startTimeMs} />
-                        )}
-                        )
-                      </Text>
-                    )}
-                  </Box>
-                );
+                return <StatusJob key={indexJob} jobId={jobId} job={job} isActive={job.id === activeJob?.id} />;
               })}
             </Box>
-          );
-        })}
-      </Box>
+          </Box>
+        );
+      })}
     </Box>
   );
 };

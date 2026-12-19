@@ -2,8 +2,8 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { ProgressBar, ThemeProvider } from '@inkjs/ui';
 import clipboardy from 'clipboardy';
-import { Box, Text, renderToString, useApp, useInput, useWindowSize } from 'ink';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Box, Text, renderToString, useApp, useBoxMetrics, useInput, useWindowSize } from 'ink';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
@@ -83,6 +83,9 @@ export function RunView({
   const [showTimestamps, setShowTimestamps] = useState(timestamps);
   // Remove 2 lines because this was needed on my machine for no specific reason :)
   const [terminalHeight, setTerminalHeight] = useState(fullscreen ? 0 : 2);
+
+  const containerRef = useRef(null);
+  const { height: containerHeight, hasMeasured } = useBoxMetrics(containerRef);
 
   const showProgressBar = pipelineState === 'running';
   const showInstructions = interactive || !pipelineState;
@@ -262,20 +265,22 @@ export function RunView({
 
   return (
     <Box flexDirection="column">
-      {/* Progress bar */}
-      {showProgressBar && (
-        <Box width={columns}>
-          <ThemeProvider theme={progressBarTheme}>
-            <ProgressBar value={overallProgress} />
-          </ThemeProvider>
-        </Box>
-      )}
-      {/* Stages & Jobs */}
-      <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
+      {/* Add this box purely to measure the height of this part of the view */}
+      <Box ref={containerRef} flexDirection="column">
+        {/* Progress bar */}
+        {showProgressBar && (
+          <Box width={columns}>
+            <ThemeProvider theme={progressBarTheme}>
+              <ProgressBar value={overallProgress} />
+            </ThemeProvider>
+          </Box>
+        )}
+        {/* Stages & Jobs */}
+        <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
 
-      {/* Divider and instructions */}
-      {showInstructions && <Instructions interactive={interactive} pipelineState={pipelineState} />}
-
+        {/* Divider and instructions */}
+        {showInstructions && <Instructions interactive={interactive} pipelineState={pipelineState} />}
+      </Box>
       {/* Current job's log area */}
       {activeJob && (
         <RunJobDetails
@@ -283,7 +288,11 @@ export function RunView({
           interactive={interactive}
           pipelineState={pipelineState}
           heightOffset={terminalHeight}
-          heightView={stageStates.length + (showInstructions ? 2 : 0) + (showProgressBar ? 1 : 0) + terminalHeight}
+          heightView={
+            hasMeasured
+              ? containerHeight + terminalHeight
+              : stageStates.length + (showInstructions ? 2 : 0) + (showProgressBar ? 1 : 0) + terminalHeight
+          }
           showTimestamps={showTimestamps}
         />
       )}
