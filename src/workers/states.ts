@@ -34,4 +34,4 @@ export interface StageState extends WorkerState {
   startTimeMs?: number;
 }
 
-export type PipelineState = 'success' | 'warning' | 'error' | 'running' | undefined;
+export type PipelineState = 'success' | 'fail' | 'warning' | 'error' | 'running' | 'skipped' | undefined;

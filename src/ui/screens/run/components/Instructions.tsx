@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { CommandOptions } from '#local-ci/cli/index.js';
 import type { PipelineState } from '#local-ci/workers/states.js';
+import pkg from '#root/package.json' with { type: 'json' };
 
 interface InstructionsProps {
   interactive: CommandOptions['interactive'];
@@ -31,11 +32,14 @@ export function Instructions({ interactive, pipelineState }: InstructionsProps) 
         s {t('instructions-skip-pipeline')}
       </Text>
     ),
-    interactive && pipelineState === 'success' && (
+    interactive && pipelineState !== 'running' && (
       <Text key="skip-pipeline" dimColor>
         e {t('instructions-exit-interactive-application')}
       </Text>
     ),
+    <Text key="version" bold>
+      [{pkg.version}]
+    </Text>,
   ].filter(Boolean) as ReactElement[];
 
   return (

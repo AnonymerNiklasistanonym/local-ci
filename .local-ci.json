@@ -94,7 +94,10 @@
           },
           {
             "name": "build (schema)",
-            "commands": [["npm", "run", "create:schema"]]
+            "commands": [
+              ["npm", "run", "create:schema"],
+              ["npx", "oxfmt", "local-ci.schema.json"]
+            ]
           },
           {
             "name": "build (package)",

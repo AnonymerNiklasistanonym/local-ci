@@ -22,6 +22,7 @@
   "instructions-terminal-restart-job": "Job neustarten",
   "message-pipeline-manual-exit": "Pipeline wurde manuell beendet",
   "message-pipeline-state": {
+    "fail": "Fehlgeschlagen",
     "success": "Erfolgreich",
     "warning": "Warnungen",
     "error": "Fehler",

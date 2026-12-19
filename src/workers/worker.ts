@@ -23,8 +23,6 @@ import type {
 } from './messages.js';
 import { SHELLS } from './shells.js';
 
-const WAIT_FOR_HOST_TRIGGER = false;
-
 // Get data with which the worker is started
 const { allowedToFail, columns, commands, cwd, jobId, logFile, spawnLockBuffer } = workerData as WorkerData;
 
@@ -341,19 +339,8 @@ parentPort?.on('message', async (msg) => {
   }
 });
 
-if (WAIT_FOR_HOST_TRIGGER) {
-  // Wait to be triggered before starting
-  await log('wait for host message');
-
-  parentPort!.once('message', async (msgHost) => {
-    await log('received host message', msgHost);
-    const exitCode = await main();
-    await onExit(exitCode);
-  });
-} else {
-  const exitCode = await main();
-  await onExit(exitCode);
-}
+const exitCode = await main();
+await onExit(exitCode);
 
 // Triggered by process.exit
 process.on('exit', async () => {
