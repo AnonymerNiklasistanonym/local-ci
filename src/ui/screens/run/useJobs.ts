@@ -2,13 +2,12 @@ import type { Worker } from 'worker_threads';
 
 import { useWindowSize } from 'ink';
 import type { Logger } from 'pino';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
 import type { InternalStage } from '#local-ci/core/config/pipeline/pipeline.js';
 import { createWorkerJob, type CreateWorkerJobResult } from '#local-ci/workers/createJob.js';
-import type { JobState, PipelineState, StageState } from '#local-ci/workers/states.js';
-import { updateJobState } from '#local-ci/workers/states/updateJobState.js';
-import { updateStageState } from '#local-ci/workers/states/updateStageState.js';
+
+import { pipelineReducer, pipelineReducerInitialState, type PipelineReducerAction } from './reducer/pipeline.js';
 
 interface UseJobsProps {
   stages: InternalStage[];
@@ -18,79 +17,70 @@ interface UseJobsProps {
 
 export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
   const { columns } = useWindowSize();
-  const [stageStates, setStageStates] = useState<StageState[]>([]);
-  const [jobStates, setJobStates] = useState<JobState[]>([]);
-  const [pipelineState, setPipelineState] = useState<PipelineState>(undefined);
+  const [pipelineState, dispatchPipelineState] = useReducer(pipelineReducer, pipelineReducerInitialState);
+  const stateRef = useRef(pipelineState);
+
+  const dispatchPipelineStateNext = useCallback((action: PipelineReducerAction) => {
+    const next = pipelineReducer(stateRef.current, action);
+    stateRef.current = next;
+    dispatchPipelineState(action);
+    return next;
+  }, []);
+
   /** All started workers */
   const workersRef = useRef<Worker[]>([]);
   // Bumping this triggers a re-run from scratch
   const [runId, setRunId] = useState(0);
 
+  const columnsRef = useRef(columns);
+
+  useEffect(() => {
+    columnsRef.current = columns;
+  }, [columns]);
+
   useEffect(
     () => {
-      const workers = workersRef.current;
-
       (async () => {
-        setPipelineState('running');
-        let pipelineStatus: PipelineState = 'success';
+        dispatchPipelineStateNext({ type: 'run/start' });
+
         // Create workers for each stage
-        let indexStage = 0;
         for (const stage of stages) {
-          indexStage++;
           logger.debug({ stage }, 'Create stage and add jobs from it');
-          setStageStates((prev) =>
-            prev.concat({
-              id: stage.id,
-              name: stage.name,
-              progress: 0,
-              startTimeMs: performance.now(),
-              status: 'running',
-            }),
-          );
-          setJobStates((prev) =>
-            prev.concat(
-              stage.jobs.map(
-                (newJob, indexJob) =>
-                  ({
-                    id: `${indexStage}.${indexJob + 1}`,
-                    logs: [],
-                    name: newJob.name,
-                    progress: 0,
-                    startTimeMs: performance.now(),
-                    status: 'created',
-                  }) satisfies JobState,
-              ),
-            ),
-          );
+          dispatchPipelineStateNext({ stage, type: 'stage/add' });
           logger.debug({ stageJobs: stage.jobs }, 'Create a worker for each job');
+
           /** Abort the worker process before it has finished */
           const abortController = new AbortController();
           const stagePromises: Promise<CreateWorkerJobResult>[] = [];
+
           for (const job of stage.jobs) {
             const worker = createWorkerJob(
               job,
-              (msg) => {
-                setJobStates((prev) => prev.map((prevJob) => updateJobState(prevJob, msg, job, logger)));
-              },
-              (createdWorker) => {
-                workersRef.current.push(createdWorker);
-              },
+              (msg) => dispatchPipelineStateNext({ job, logger, msg, type: 'job/update' }),
+              (createdWorker) => workersRef.current.push(createdWorker),
               abortController.signal,
               // Remove some columns to fit into the terminal window
-              columns - 10,
+              columnsRef.current - 10,
               logger,
               logFilePrefix ? `${logFilePrefix}_worker_${job.id}.log` : undefined,
             );
             stagePromises.push(
-              worker.then((result) => {
-                logger.debug({ job: job.id }, 'Job resolved');
-                // Send abort signal as soon as one job fails (and is not allowed to fail)
-                if (result.code !== 0 && !result.job.allowedToFail) {
-                  logger.debug({ job: result.job }, 'Job failed and is not allowed to fail, aborting stage');
+              worker
+                .then((result) => {
+                  logger.debug({ job: job.id, result }, 'Worker resolved');
+                  // Send abort signal as soon as one job fails (and is not allowed to fail)
+                  const hasError = Boolean(result.error);
+                  const failed = result.code !== 0 && !result.job.allowedToFail;
+                  if (hasError || failed) {
+                    abortController.abort();
+                  }
+                  return result;
+                })
+                .catch((err) => {
+                  logger.debug({ job: job.id }, 'Worker rejected, aborting stage');
                   abortController.abort();
-                }
-                return result;
-              }),
+                  throw err;
+                }),
             );
           }
 
@@ -105,48 +95,44 @@ export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
               .filter(Boolean) as CreateWorkerJobResult[];
             logger.debug({ results }, 'All promises were setteled (filtered)');
 
-            // Update stage states
-            setStageStates((prev) => prev.map((stageState) => updateStageState(stageState, results, stage, logger)));
+            const next = dispatchPipelineStateNext({ logger, results, stage, type: 'stage/finish' });
+            logger.debug({ next, shouldStop: next.shouldStop }, 'Should stop?');
+            if (next.shouldStop) {
+              return;
+            }
 
-            const failedJobsTotal = results.filter((a) => a.code !== 0 && !a.job.allowedToFail);
-            const allowedToFailJobsTotal = results.filter((a) => a.job.allowedToFail);
-            const statusTotal =
-              failedJobsTotal.length === 0 && allowedToFailJobsTotal.length === 0
-                ? 'success'
-                : failedJobsTotal.length === 0 && allowedToFailJobsTotal.length > 0
-                  ? 'warning'
-                  : 'error';
-            if (statusTotal === 'warning') {
-              pipelineStatus = 'warning';
-            }
-            if (statusTotal === 'error') {
-              pipelineStatus = 'error';
-              break;
-            }
+            // TODO How
+            //const failedJobs = results.filter((r) => r.code !== 0 && !r.job.allowedToFail);
+            //const errorJobs = results.filter((r) => r.error);
+            //if (failedJobs.length > 0 || errorJobs.length > 0) {
+            //  logger.debug({ errorJobs, failedJobs }, 'Some jobs failed or threw an error, stop pipeline');
+            //}
           } catch (err) {
             logger.debug({ err }, 'Some promises rejected');
-            // TODO Update stages
-            pipelineStatus = 'error';
-            break;
+            dispatchPipelineStateNext({
+              error: err instanceof Error ? err : Error(`Unknwon error: ${JSON.stringify(err)}`),
+              type: 'error',
+            });
+            return;
           }
+          logger.debug({ stage }, 'Stages was completed');
         }
-        logger.debug('All stages were completed');
+        logger.debug({ stages }, 'All stages were completed');
 
-        // Mark the pipeline as done with the final status
-        setPipelineState(pipelineStatus);
+        dispatchPipelineStateNext({ type: 'run/finish' });
       })();
 
       // Cleanup
       return () => {
         logger.debug('Terminate all workers');
         // Terminate all workers
-        workers.forEach((w) => w.terminate());
-        workers.length = 0;
+        workersRef.current.forEach((w) => w.terminate());
+        workersRef.current = [];
       };
     },
     // TODO Find a better solution
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-    [columns, logFilePrefix, logger, runId, stages],
+    [dispatchPipelineStateNext, logFilePrefix, logger, runId, stages],
   );
 
   const reset = useCallback(() => {
@@ -154,11 +140,15 @@ export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
     workersRef.current.forEach((w) => w.terminate());
     workersRef.current = [];
 
-    setStageStates([]); // or a fresh initial value
-    setJobStates([]);
-    setPipelineState(undefined);
-    setRunId((prev) => prev + 1);
-  }, []);
+    dispatchPipelineStateNext({ type: 'reset' });
 
-  return { jobStates, pipelineState, reset, stageStates };
+    setRunId((prev) => prev + 1);
+  }, [dispatchPipelineStateNext]);
+
+  return {
+    jobStates: pipelineState.jobStates,
+    pipelineState: pipelineState.pipelineState,
+    reset,
+    stageStates: pipelineState.stageStates,
+  };
 }
