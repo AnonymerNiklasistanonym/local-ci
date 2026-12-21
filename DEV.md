@@ -47,7 +47,7 @@ npm version prepatch --preid=beta -m "chore(release): release %s"
 ```sh
 # 0.1.5-beta.0
 npm version prerelease --preid=beta -m "chore(release): release %s"
-# -> 0.1.5-beta.0
+# -> 0.1.5-beta.1
 ```
 
 ### Create package
