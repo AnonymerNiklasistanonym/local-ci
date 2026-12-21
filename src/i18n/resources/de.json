@@ -20,7 +20,9 @@
   "instructions-terminal-logs-scroll": "Logs scrollen",
   "instructions-terminal-logs-toggle-timestamps": "Logzeiten",
   "instructions-terminal-restart-job": "Job neustarten",
-  "message-pipeline-manual-exit": "Pipeline wurde manuell beendet",
+  "message-pipeline-manual-exit-quit": "Pipeline wurde manuell beendet",
+  "message-pipeline-manual-exit-skip": "Pipeline wurde manuell übersprungen",
+  "message-pipeline-manual-exit-interactive": "Die interaktive Ansicht der abgeschlossenen Pipeline wurde manuell beendet",
   "message-pipeline-state": {
     "fail": "Fehlgeschlagen",
     "success": "Erfolgreich",
@@ -29,5 +31,6 @@
     "running": "Laufend"
   },
   "message-pipeline-state-title": "Pipelinezustand:",
-  "message-pipeline-exit-code": "Exit-Code:"
+  "message-pipeline-exit-code": "Exit-Code:",
+  "variables-info-title": "Variablen:"
 }

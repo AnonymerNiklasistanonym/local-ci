@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
 
+import { InfoPreset } from './InfoPreset.js';
 import { InfoStage } from './InfoStage.js';
 
 interface InfoViewProps extends GenericViewProps {
@@ -13,6 +14,8 @@ interface InfoViewProps extends GenericViewProps {
 
 export function InfoView({ config, logger, renderAsString, presetName, ...other }: InfoViewProps) {
   const { exit } = useApp();
+
+  const preset = (config.presets && config.presets[presetName]) || undefined;
 
   useEffect(() => {
     const additionalOutput = () =>
@@ -53,14 +56,12 @@ export function InfoView({ config, logger, renderAsString, presetName, ...other 
         <Badge color={'blue'}>Shell</Badge>
       </Box>
 
+      {/* The selected preset */}
+      <InfoPreset preset={preset} />
+
       {/* The current stages */}
       {config.pipeline.stages.map((stage, i) => (
-        <InfoStage
-          key={i}
-          indexStage={i}
-          preset={(config.presets && config.presets[presetName]) || undefined}
-          stage={stage}
-        />
+        <InfoStage key={i} indexStage={i} preset={preset} stage={stage} />
       ))}
     </Box>
   );

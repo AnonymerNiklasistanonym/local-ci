@@ -3,7 +3,7 @@ import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 
 import { withFullScreen } from 'fullscreen-ink';
-import { render, renderToString } from 'ink';
+import { render } from 'ink';
 import type { Logger } from 'pino';
 
 import { name } from '#local-ci/core/info/index.js';
@@ -12,7 +12,6 @@ import { getTimeStampHour } from '#local-ci/core/utils/fileTimeStamp.js';
 import { PRODUCTION } from '#local-ci/env.js';
 import { initI18n } from '#local-ci/i18n/index.js';
 import { App } from '#local-ci/ui/App.js';
-import { FilterInfo } from '#local-ci/ui/components/FilterInfo.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
@@ -47,19 +46,6 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
     }
 
     await initI18n(options.language);
-
-    // TODO Move this into run so it can be seen while running and during fullscreen
-    if (
-      (mode === 'run' || mode === 'info') &&
-      ((options.also && options.also.length > 0) ||
-        (options.skip && options.skip.length > 0) ||
-        (options.only && options.only.length > 0))
-    ) {
-      const filterInfo = renderToString(<FilterInfo {...options} />, {
-        columns: process.stdout.columns,
-      });
-      console.log(filterInfo);
-    }
 
     // Seed the store BEFORE rendering
     useSettingsStore.getState().init({

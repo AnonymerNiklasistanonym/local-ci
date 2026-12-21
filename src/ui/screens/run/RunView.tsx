@@ -4,6 +4,7 @@ import { ProgressBar, ThemeProvider } from '@inkjs/ui';
 import clipboardy from 'clipboardy';
 import { Box, Text, renderToString, useApp, useBoxMetrics, useInput, useWindowSize } from 'ink';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
@@ -13,7 +14,7 @@ import { ManualExit } from '#local-ci/ui/components/ManualExit.js';
 import { statusColor } from '#local-ci/ui/constants/status.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import { progressBarTheme } from '#local-ci/ui/theme/index.js';
-import type { JobState, PipelineState } from '#local-ci/workers/states.js';
+import type { JobState } from '#local-ci/workers/states.js';
 
 import { Instructions } from './components/Instructions.js';
 import { createJobStateDisplayName, createJobStateInfo } from './helper/state.js';
@@ -24,7 +25,6 @@ import { useJobs } from './useJobs.js';
 
 interface RunViewProps extends GenericViewProps {
   renderAsString?: boolean;
-  setPipelineState: (pipelineState: PipelineState) => void;
 }
 
 const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true, verbose = false) => {
@@ -62,16 +62,9 @@ const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols 
   );
 };
 
-export function RunView({
-  config,
-  fullscreen,
-  interactive,
-  logFilePrefix,
-  logger,
-  setPipelineState,
-  timestamps,
-}: RunViewProps) {
+export function RunView({ config, fullscreen, interactive, logFilePrefix, logger, timestamps }: RunViewProps) {
   const { columns } = useWindowSize();
+  const { t } = useTranslation();
   const { pipelineState, stageStates, jobStates, reset } = useJobs({
     logFilePrefix,
     logger,
@@ -189,9 +182,18 @@ export function RunView({
       const exitCode = 0;
       exit({
         additionalOutput: () =>
-          renderToString(<ManualExit message="Pipeline was manually skipped" exitCode={exitCode} />, {
-            columns: process.stdout.columns,
-          }),
+          additionalOutput() +
+          '\n' +
+          renderToString(
+            <ManualExit
+              message={t('message-pipeline-manual-exit-skip')}
+              exitCode={exitCode}
+              pipelineState={pipelineState}
+            />,
+            {
+              columns: process.stdout.columns,
+            },
+          ),
         exitCode,
       } satisfies CommandReturnValue);
     }
@@ -207,9 +209,40 @@ export function RunView({
       logger.debug(`User pressed ${input} to change the terminal size`);
       setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
     }
-    if (input === 'e' && pipelineState) {
-      logger.debug(`User pressed ${input} to exit`);
-      exitView();
+    if (input === 'e' && pipelineState && pipelineState !== 'running') {
+      logger.debug(`User pressed ${input} to exit interactive view`);
+      const exitCode = pipelineState === 'warning' || pipelineState === 'success' ? 0 : 1;
+      exit({
+        additionalOutput: () =>
+          additionalOutput() +
+          '\n' +
+          renderToString(
+            <ManualExit
+              message={t('message-pipeline-manual-exit-interactive')}
+              exitCode={exitCode}
+              pipelineState={pipelineState}
+            />,
+            {
+              columns: process.stdout.columns,
+            },
+          ),
+        exitCode,
+      } satisfies CommandReturnValue);
+    }
+    if (input === 'q') {
+      logger.debug(`User pressed ${input} to close the program`);
+      exit({
+        additionalOutput: () =>
+          additionalOutput() +
+          '\n' +
+          renderToString(
+            <ManualExit message={t('message-pipeline-manual-exit-quit')} exitCode={1} pipelineState={pipelineState} />,
+            {
+              columns: process.stdout.columns,
+            },
+          ),
+        exitCode: 1,
+      } satisfies CommandReturnValue);
     }
   });
 
@@ -257,11 +290,6 @@ export function RunView({
         break;
     }
   }, [exitView, interactive, logger, pipelineState]);
-
-  // Update external pipeline state
-  useEffect(() => {
-    setPipelineState(pipelineState);
-  }, [pipelineState, setPipelineState]);
 
   return (
     <Box flexDirection="column">

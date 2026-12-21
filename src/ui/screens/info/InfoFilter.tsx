@@ -1,16 +1,13 @@
 import { Badge } from '@inkjs/ui';
-import { Box, Text, useWindowSize } from 'ink';
+import { Box, Text } from 'ink';
 import { useTranslation } from 'react-i18next';
 
-import type { CommandOptionsFilter } from '#local-ci/cli/index.js';
+import type { Preset } from '#local-ci/core/config/preset/preset.js';
 import { isLabel, isNotALabel } from '#local-ci/core/config/updateConfig.js';
 import { colors } from '#local-ci/ui/theme/index.js';
 
-type FilterInfoProps = CommandOptionsFilter;
-
-export const FilterInfo = ({ also, only, skip }: FilterInfoProps) => {
+export const InfoFilter = ({ also, only, skip }: Preset) => {
   const { t } = useTranslation();
-  const { columns } = useWindowSize();
   const onlySorted = only?.toSorted((a, b) => a.localeCompare(b));
   const skipSorted = skip?.toSorted((a, b) => a.localeCompare(b));
   const alsoSorted = also?.toSorted((a, b) => a.localeCompare(b));
@@ -62,7 +59,6 @@ export const FilterInfo = ({ also, only, skip }: FilterInfoProps) => {
           ))}
         </Box>
       )}
-      <Text dimColor>{'─'.repeat(columns)}</Text>
     </Box>
   );
 };

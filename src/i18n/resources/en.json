@@ -10,7 +10,7 @@
   "logs-exit-code-commands": "EXIT All: {{code}}",
   "logs-error-message": "ERROR{{message}}",
   "logs-abort-message": "ABORT{{message}}",
-  "instructions-exit-interactive-application": "exit interacitve view",
+  "instructions-exit-interactive-application": "exit interactive view",
   "instructions-quit-application": "quit",
   "instructions-restart-pipeline": "restart",
   "instructions-skip-pipeline": "skip",
@@ -20,7 +20,9 @@
   "instructions-terminal-logs-scroll": "scroll logs",
   "instructions-terminal-logs-toggle-timestamps": "log time",
   "instructions-terminal-restart-job": "restart job",
-  "message-pipeline-manual-exit": "Pipeline was manually quit",
+  "message-pipeline-manual-exit-quit": "Pipeline was manually quit",
+  "message-pipeline-manual-exit-skip": "Pipeline was manually skipped",
+  "message-pipeline-manual-exit-interactive": "Interactive view of finished pipeline was manually exited",
   "message-pipeline-state": {
     "fail": "Fail",
     "success": "Success",
@@ -29,5 +31,6 @@
     "running": "Running"
   },
   "message-pipeline-state-title": "Pipeline state:",
-  "message-pipeline-exit-code": "Exit code:"
+  "message-pipeline-exit-code": "Exit code:",
+  "variables-info-title": "Variables:"
 }

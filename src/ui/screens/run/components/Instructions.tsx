@@ -37,8 +37,8 @@ export function Instructions({ interactive, pipelineState }: InstructionsProps) 
         e {t('instructions-exit-interactive-application')}
       </Text>
     ),
-    <Text key="version" bold>
-      [{pkg.version}]
+    <Text key="version" dimColor>
+      [v{pkg.version}]
     </Text>,
   ].filter(Boolean) as ReactElement[];
 
