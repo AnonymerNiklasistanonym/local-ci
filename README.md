@@ -39,23 +39,29 @@ Usage: @anonymerniklasistanonym/local-ci [options] [mode]
 run your own local ci for example as part of a git hook
 
 Arguments:
-  mode                       what should be done (choices: "info", "run", "hook", default: "run")
+  mode                         what should be done (choices: "info", "run", "hooks", default: "run")
 
 Options:
-  -V, --version              output the version number
-  -f, --fullscreen           render in fullscreen (clears screen on exit) (default: false)
-  -i, --interactive [mode]   do not close the program if its done to inspect logs (choices: "error", "warning",
-                             default: false)
-  -t, --timestamps           show timestamps in logs (default: false)
-  -v, --verbose              show extra info (default: false)
-  --log-level <level>        set a custom log level (choices: "trace", "debug", "info", "warn", "error", "fatal",
-                             default: "info")
-  --log-dir <path>           directory in which the logs should be written to or no logs
-  --config <path>            path to your local-ci config (default: ".local-ci.json")
-  --only <stages/labels...>  only run specific stages (test) or labels (:test) [allowlist]
-  --skip <stages/labels...>  exclude specific stages (build) or labels (:test) [blocklist]
-  --also <stages/labels...>  also run specific stages (build) or labels (:fix)
-  -h, --help                 display help for command
+  -V, --version                output the version number
+  -f, --fullscreen             render in fullscreen (clears screen on exit) (default: false)
+  -i, --interactive [when]     do not close the program if the pipeline has finished (choices:
+                               "error", "warning", default: false)
+  -t, --timestamps             show timestamps in logs (default: false)
+  -p, --preset <preset>        select a preset from the local-ci config (default: "default")
+  -v, --verbose                show extra info (default: false)
+  --log-level-console <level>  set a custom log level for the console logger (set to silent during
+                               fullscreen) (choices: "trace", "debug", "info", "warn", "error",
+                               "fatal", default: "warn")
+  --log-level-file <level>     set a custom log level for the file logger (only enabled if a log
+                               directory is given) (choices: "trace", "debug", "info", "warn",
+                               "error", "fatal", default: "debug")
+  --log-dir <path>             directory in which the logs should be written to or no logs
+  --language <lang>            set display language (choices: "de", "en", default: "en")
+  --config <path>              path to your local-ci config (default: ".local-ci.json")
+  --only <stages/labels...>    only run specific stages (test) or labels (:test) [allowlist]
+  --skip <stages/labels...>    exclude specific stages (build) or labels (:test) [blocklist]
+  --also <stages/labels...>    also run specific stages (build) or labels (:fix)
+  -h, --help                   display help for command
 ```
 
 Demo:
