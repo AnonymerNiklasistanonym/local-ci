@@ -28,11 +28,12 @@ interface AppProps extends CommandOptions {
 
 export interface GenericViewProps {
   config: InternalConfig;
-  interactive: boolean | 'error' | 'warning';
   fullscreen: boolean;
-  timestamps: boolean;
-  logger: Logger;
+  interactive: boolean | 'error' | 'warning';
   logFilePrefix?: string;
+  logger: Logger;
+  presetName: string;
+  timestamps: boolean;
   verbose?: boolean;
 }
 
@@ -79,11 +80,16 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
     readConfigFile(configFile)
       .then((readConfig) => {
         logger.debug({ readConfig }, 'read config file: success');
-        const internalConfig = updateConfigFile(readConfig, configFile, {
-          also,
-          only,
-          skip,
-        });
+        const internalConfig = updateConfigFile(
+          readConfig,
+          configFile,
+          {
+            also,
+            only,
+            skip,
+          },
+          other.preset,
+        );
         logger.debug({ internalConfig }, 'updated read config file for internal use');
         setConfig(internalConfig);
       })
@@ -91,7 +97,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
         logger.error(err, 'read config file: failure');
         setError(err);
       });
-  }, [also, configFile, logger, only, skip]);
+  }, [also, configFile, logger, only, other.preset, skip]);
 
   if (error !== undefined) {
     return <ErrorView error={error} />;
@@ -99,15 +105,23 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
 
   if (config) {
     if (mode === 'info') {
-      return <InfoView config={config} logger={logger} {...other} />;
+      return <InfoView config={config} logger={logger} presetName={other.preset} {...other} />;
     }
     if (mode === 'run') {
-      return <RunView config={config} logger={logger} setPipelineState={setPipelineState} {...other} />;
+      return (
+        <RunView
+          config={config}
+          logger={logger}
+          presetName={other.preset}
+          setPipelineState={setPipelineState}
+          {...other}
+        />
+      );
     }
   }
 
   if (mode === 'hooks') {
-    return <GitHookInstallerView configFile={configFile} logger={logger} {...other} />;
+    return <GitHookInstallerView configFile={configFile} logger={logger} presetName={other.preset} {...other} />;
   }
 
   return (

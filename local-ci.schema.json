@@ -880,100 +880,98 @@
       "title": "Pipeline"
     },
     "presets": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["name"],
-        "properties": {
-          "also": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "description": "Stage, :Job or #Label that should be run additionally to everything that is currently selected"
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {
+          "type": "object",
+          "properties": {
+            "also": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Stage, :Job or #Label that should be run additionally to everything that is currently selected"
+              },
+              "additionalProperties": false,
+              "description": "List of stages/labels to also run",
+              "title": "Skip"
             },
-            "additionalProperties": false,
-            "description": "List of stages/labels to also run",
-            "title": "Skip"
-          },
-          "name": {
-            "type": "string",
-            "description": "The name of the preset"
-          },
-          "only": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "description": "Stage, :Job or #Label that should be run without anything else"
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Stage, :Job or #Label that should be run without anything else"
+              },
+              "additionalProperties": false,
+              "description": "Allowlist of stages, jobs or labels to run",
+              "title": "Only"
             },
-            "additionalProperties": false,
-            "description": "Allowlist of stages, jobs or labels to run",
-            "title": "Only"
-          },
-          "skip": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "description": "Stage, :Job or #Label that should be skipped"
+            "skip": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Stage, :Job or #Label that should be skipped"
+              },
+              "additionalProperties": false,
+              "description": "Blocklist of stages, jobs or labels",
+              "title": "Skip"
             },
-            "additionalProperties": false,
-            "description": "Blocklist of stages, jobs or labels",
-            "title": "Skip"
-          },
-          "variables": {
-            "type": "object",
-            "patternProperties": {
-              "^.*$": {
-                "anyOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ],
-                    "title": "Variable Value"
-                  },
-                  {
-                    "type": "object",
-                    "required": ["value"],
-                    "properties": {
-                      "description": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "anyOf": [
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          },
-                          {
+            "variables": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
                             "type": "string"
                           }
-                        ],
-                        "title": "Variable Value"
-                      }
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ],
+                      "title": "Variable Value"
                     },
-                    "additionalProperties": false,
-                    "title": "Variable Object"
-                  }
-                ],
-                "title": "Variable"
-              }
-            },
-            "title": "Variables"
-          }
-        },
-        "additionalProperties": false,
-        "description": "A preset contains information to configure running a pipeline",
-        "title": "Config"
-      }
+                    {
+                      "type": "object",
+                      "required": ["value"],
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ],
+                          "title": "Variable Value"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "title": "Variable Object"
+                    }
+                  ],
+                  "title": "Variable"
+                }
+              },
+              "title": "Variables"
+            }
+          },
+          "additionalProperties": false,
+          "description": "A preset contains information to configure running a pipeline",
+          "title": "Preset"
+        }
+      },
+      "title": "Presets"
     }
   },
   "additionalProperties": false,

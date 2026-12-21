@@ -48,7 +48,6 @@ export type Also = Static<typeof AlsoT>;
 export const PresetT = Type.Object(
   {
     also: Type.Optional(AlsoT),
-    name: Type.String({ description: 'The name of the preset' }),
     only: Type.Optional(OnlyT),
     skip: Type.Optional(SkipT),
     variables: Type.Optional(VariablesT),
@@ -56,7 +55,7 @@ export const PresetT = Type.Object(
   {
     additionalProperties: false,
     description: 'A preset contains information to configure running a pipeline',
-    title: 'Config',
+    title: 'Preset',
   },
 );
 export type Preset = Static<typeof PresetT>;

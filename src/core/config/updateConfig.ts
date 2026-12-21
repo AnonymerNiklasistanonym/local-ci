@@ -9,7 +9,6 @@ import type { Stage } from './pipeline/stage/stage.js';
 import { resolvePlatformCommands } from './variableResolver.js';
 
 // TODO Implement name base filtering like label or job name
-const STAGE_PREFIX = '#';
 const LABEL_PREFIX = ':';
 
 export const isLabel = (a: string) => a.startsWith(LABEL_PREFIX);
@@ -22,8 +21,8 @@ const filterStage = (stage: Stage, { also, skip }: CommandOptionsFilter): boolea
   const skipLabels = skip?.filter((a) => a.startsWith(LABEL_PREFIX));
   const skipLabel = stage.labels?.some((label) => skipLabels?.includes(LABEL_PREFIX + label));
 
-  const skipStages = skip?.filter((a) => a.startsWith(STAGE_PREFIX));
-  const skipStage = stage.name && skipStages?.includes(`${STAGE_PREFIX}${stage.name}`);
+  const skipStages = skip?.filter((a) => !a.startsWith(LABEL_PREFIX));
+  const skipStage = stage.name && skipStages?.includes(stage.name);
 
   // TODO Other cases
 
@@ -45,7 +44,7 @@ const filterJob = (job: Job, { also, skip }: CommandOptionsFilter): boolean => {
   const skipLabels = skip?.filter((a) => a.startsWith(LABEL_PREFIX));
   const skipLabel = job.labels?.some((label) => skipLabels?.includes(LABEL_PREFIX + label));
 
-  const skipJobs = skip?.filter((a) => !a.startsWith(STAGE_PREFIX) && !a.startsWith(LABEL_PREFIX));
+  const skipJobs = skip?.filter((a) => !a.startsWith(LABEL_PREFIX));
   const skipJob = job.name && skipJobs?.includes(job.name);
 
   // TODO Other cases
@@ -61,12 +60,26 @@ const filterJob = (job: Job, { also, skip }: CommandOptionsFilter): boolean => {
   return true;
 };
 
+const mergeFilters = (a: CommandOptionsFilter = {}, b: CommandOptionsFilter = {}): CommandOptionsFilter => {
+  return {
+    also: [...(a.also ?? []), ...(b.also ?? [])],
+    only: [...(a.only ?? []), ...(b.only ?? [])],
+    skip: [...(a.skip ?? []), ...(b.skip ?? [])],
+  };
+};
+
 /**
  * Parse config to include stage and job IDs and filter what jobs should be executed
  */
-export const updateConfigFile = (config: Config, configFile: string, filter: CommandOptionsFilter): InternalConfig => {
-  // TODO Extend config with unique ID
-  // TODO Filter config
+export const updateConfigFile = (
+  config: Config,
+  configFile: string,
+  cliFilter: CommandOptionsFilter,
+  presetName: string,
+): InternalConfig => {
+  const preset = (config.presets && config.presets[presetName]) || undefined;
+  const filter = mergeFilters(preset, cliFilter);
+
   let indexStage = 1;
   return {
     ...config,
@@ -87,15 +100,13 @@ export const updateConfigFile = (config: Config, configFile: string, filter: Com
                 ...currJob,
                 commands: resolvePlatformCommands(currJob.commands, (name) => {
                   if (
-                    config?.presets?.length &&
-                    config.presets.length > 0 &&
-                    // TODO What is the current preset?
-                    config.presets[0].variables &&
-                    name in config.presets[0].variables &&
-                    // TODO Just for testing
-                    typeof config.presets[0].variables[name] === 'string'
+                    preset &&
+                    preset.variables &&
+                    name in preset.variables &&
+                    // In the future variables or stuff may be supported
+                    typeof preset.variables[name] === 'string'
                   ) {
-                    return config.presets[0].variables[name];
+                    return preset.variables[name];
                   }
                   return undefined;
                 }),

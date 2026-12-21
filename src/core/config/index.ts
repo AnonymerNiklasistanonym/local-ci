@@ -9,7 +9,11 @@ export const ConfigT = Type.Object(
     $schema: Type.Optional(Type.String()),
     name: Type.Optional(Type.String({ description: 'The name of the config' })),
     pipeline: PipelineT,
-    presets: Type.Optional(Type.Array(PresetT)),
+    presets: Type.Optional(
+      Type.Record(Type.String(), PresetT, {
+        title: 'Presets',
+      }),
+    ),
   },
   {
     additionalProperties: false,

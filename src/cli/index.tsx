@@ -21,14 +21,15 @@ export interface CommandOptionsFilter {
 
 export interface CommandOptions extends CommandOptionsFilter {
   config: string;
+  fullscreen: boolean;
   interactive: boolean | 'error' | 'warning';
   language: (typeof SUPPORTED_LANGUAGES)[number];
+  logDir?: string;
   logLevelConsole: LevelWithSilent;
   logLevelFile: LevelWithSilent;
-  logDir?: string;
+  preset: string;
   timestamps: boolean;
   verbose: boolean;
-  fullscreen: boolean;
 }
 
 export interface CommandReturnValue {
@@ -48,6 +49,7 @@ export const command = new Command()
       .default(false),
   )
   .option('-t, --timestamps', 'show timestamps in logs', false)
+  .option('-p, --preset <preset>', `select a preset from the ${name} config`, 'default')
   .option('-v, --verbose', 'show extra info', false)
   .addOption(
     new Option(
@@ -69,7 +71,7 @@ export const command = new Command()
   .addOption(
     new Option('--language <lang>', 'set display language').choices(SUPPORTED_LANGUAGES).default(DEFAULT_LANGUAGE),
   )
-  .option('--config <path>', 'path to your local-ci config', `.${name}.json`)
+  .option('--config <path>', `path to your ${name} config`, `.${name}.json`)
   .option('--only <stages/labels...>', 'only run specific stages (test) or labels (:test) [allowlist]')
   .option('--skip <stages/labels...>', 'exclude specific stages (build) or labels (:test) [blocklist]')
   .option('--also <stages/labels...>', 'also run specific stages (build) or labels (:fix)')

@@ -11,16 +11,26 @@ interface InfoViewProps extends GenericViewProps {
   renderAsString?: boolean;
 }
 
-export function InfoView({ config, logger, renderAsString, ...other }: InfoViewProps) {
+export function InfoView({ config, logger, renderAsString, presetName, ...other }: InfoViewProps) {
   const { exit } = useApp();
 
   useEffect(() => {
     const additionalOutput = () =>
-      renderToString(<InfoView config={config} logger={logger} {...other} interactive={false} renderAsString />, {
-        columns: process.stdout.columns,
-      });
+      renderToString(
+        <InfoView
+          config={config}
+          logger={logger}
+          presetName={presetName}
+          {...other}
+          interactive={false}
+          renderAsString
+        />,
+        {
+          columns: process.stdout.columns,
+        },
+      );
     exit({ additionalOutput, exitCode: 0 } satisfies CommandReturnValue);
-  }, [exit, config, logger, other]);
+  }, [config, exit, logger, other, presetName]);
 
   if (!renderAsString) {
     return <></>;
@@ -29,7 +39,7 @@ export function InfoView({ config, logger, renderAsString, ...other }: InfoViewP
   return (
     <Box flexDirection="column" rowGap={1}>
       <Text bold color="cyan">
-        {config.displayName}
+        {config.displayName} ({presetName})
       </Text>
 
       {/* Legend */}
@@ -48,8 +58,7 @@ export function InfoView({ config, logger, renderAsString, ...other }: InfoViewP
         <InfoStage
           key={i}
           indexStage={i}
-          // TODO Select preset
-          preset={config.presets ? config.presets[0] : { name: 'none' }}
+          preset={(config.presets && config.presets[presetName]) || undefined}
           stage={stage}
         />
       ))}

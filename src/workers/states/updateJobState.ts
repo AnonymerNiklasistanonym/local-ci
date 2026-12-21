@@ -72,7 +72,7 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
     };
   }
   if (msg.type === 'abort') {
-    logger.error({ jobId: job.id, msg }, 'worker was aborted');
+    logger.debug({ jobId: job.id, msg }, 'worker was aborted');
     return {
       ...jobState,
       exitCode: 1,

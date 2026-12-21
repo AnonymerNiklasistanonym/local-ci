@@ -1,14 +1,19 @@
 {
   "$schema": "./local-ci.schema.json",
   "name": "local-ci",
-  "presets": [
-    {
-      "name": "default",
+  "presets": {
+    "default": {
       "variables": {
         "SECONDS": "2"
       }
+    },
+    "no_install": {
+      "variables": {
+        "SECONDS": "0"
+      },
+      "skip": ["install"]
     }
-  ],
+  },
   "pipeline": {
     "stages": [
       {

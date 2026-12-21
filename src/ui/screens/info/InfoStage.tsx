@@ -9,7 +9,7 @@ import { InfoJob } from './InfoJob.js';
 interface InfoStageProps {
   indexStage: number;
   stage: Stage;
-  preset: Preset;
+  preset?: Preset;
 }
 
 export const InfoStage = ({ indexStage, preset, stage }: InfoStageProps) => {

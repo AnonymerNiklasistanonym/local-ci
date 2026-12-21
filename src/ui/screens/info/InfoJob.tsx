@@ -9,12 +9,12 @@ interface InfoJobProps {
   indexStage: number;
   indexJob: number;
   job: Job;
-  preset: Preset;
+  preset?: Preset;
 }
 
 export const InfoJob = ({ indexStage, indexJob, job, preset }: InfoJobProps) => {
   const resolvedPlatformCommands = resolvePlatformCommands(job.commands, (name) => {
-    if (preset.variables && name in preset.variables && typeof preset.variables[name] === 'string') {
+    if (preset && preset.variables && name in preset.variables && typeof preset.variables[name] === 'string') {
       return preset.variables[name];
     }
     return undefined;
