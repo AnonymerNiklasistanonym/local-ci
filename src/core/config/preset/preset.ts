@@ -1,5 +1,6 @@
 import { type Static, Type } from 'typebox';
 
+import { ShellsT } from './shells.js';
 import { VariablesT } from './variables.js';
 
 //#region Only
@@ -44,16 +45,30 @@ export const AlsoT = Type.Array(
 export type Also = Static<typeof AlsoT>;
 //#endregion
 
-//#region Preset
-export const PresetT = Type.Object(
+//#region PipelineFilter
+export const PipelineFilterT = Type.Object(
   {
     also: Type.Optional(AlsoT),
     only: Type.Optional(OnlyT),
     skip: Type.Optional(SkipT),
-    variables: Type.Optional(VariablesT),
   },
   {
-    additionalProperties: false,
+    title: 'Pipeline Filter',
+  },
+);
+export type PipelineFilter = Static<typeof PipelineFilterT>;
+//#endregion
+
+//#region Preset
+export const PresetT = Type.Intersect(
+  [
+    PipelineFilterT,
+    Type.Object({
+      shells: Type.Optional(ShellsT),
+      variables: Type.Optional(VariablesT),
+    }),
+  ],
+  {
     description: 'A preset contains information to configure running a pipeline',
     title: 'Preset',
   },

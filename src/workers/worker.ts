@@ -8,6 +8,8 @@ import { parentPort, threadId, workerData } from 'worker_threads';
 
 import { stamp } from 'liepoch';
 
+import { resolveShell } from '#local-ci/core/config/shellResolver.js';
+
 import type { WorkerData } from './data.js';
 import type {
   CommandOutputMessage,
@@ -21,10 +23,9 @@ import type {
   WorkerMessage,
   WorkerStartMessage,
 } from './messages.js';
-import { SHELLS } from './shells.js';
 
 // Get data with which the worker is started
-const { allowedToFail, columns, commands, cwd, jobId, logFile, spawnLockBuffer } = workerData as WorkerData;
+const { allowedToFail, columns, commands, cwd, jobId, logFile, shells, spawnLockBuffer } = workerData as WorkerData;
 
 /** On Windows lock spawn calls so they do not depend on each other for some reason */
 const spawnLock = spawnLockBuffer ? new Int32Array(spawnLockBuffer) : undefined;
@@ -99,17 +100,8 @@ const main = async (): Promise<number> => {
 
       const shellKind =
         typeof command === 'object' && command !== null && 'shell' in command ? command.shell : 'default';
-      const {
-        file: fileShell,
-        flag: flagShell,
-        args: argsShell,
-      } = shellKind !== 'default'
-        ? SHELLS[shellKind as keyof typeof SHELLS]
-        : {
-            args: [],
-            file: 'none',
-            flag: 'none',
-          };
+      const foundShell = resolveShell(shells, shellKind);
+      const { file: fileShell, flag: flagShell, args: argsShell } = foundShell || { file: '<internal_error>' };
 
       if (typeof parsedCommand === 'string') {
         if (shellKind === 'default') {
@@ -117,10 +109,10 @@ const main = async (): Promise<number> => {
           args = [];
           // Pass the whole string, let the shell parse it
           shell = true;
-        } else if (shellKind in SHELLS) {
+        } else if (foundShell) {
           // Select a custom shell
           file = fileShell;
-          args = [...(argsShell ?? []), flagShell, parsedCommand];
+          args = [...(argsShell || []), ...(flagShell ? [flagShell] : []), parsedCommand];
           // switch to argv mode: already split, no shell
           shell = false;
         } else {
@@ -134,10 +126,10 @@ const main = async (): Promise<number> => {
           [file, ...args] = parsedCommand;
           // argv mode: already split, no shell
           shell = false;
-        } else if (shellKind in SHELLS) {
+        } else if (foundShell) {
           // Select a custom shell
           file = fileShell;
-          args = [...(argsShell ?? []), flagShell, ...parsedCommand];
+          args = [...(argsShell || []), ...(flagShell ? [flagShell] : []), ...parsedCommand];
           // switch to argv mode: already split, no shell
           shell = false;
         } else {
@@ -169,14 +161,14 @@ const main = async (): Promise<number> => {
               args,
               commands: commandList.length,
               commandsIndex: indexCommand,
-              customShell:
-                shellKind in SHELLS
-                  ? {
-                      args: [flagShell],
-                      file: fileShell,
-                      name: shellKind,
-                    }
-                  : undefined,
+              customShell: foundShell
+                ? {
+                    args: argsShell,
+                    file: fileShell,
+                    flag: flagShell,
+                    name: shellKind,
+                  }
+                : undefined,
               env,
               file,
               parsedCommand: typeof parsedCommand === 'string' ? parsedCommand : parsedCommand.join(' '),

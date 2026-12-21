@@ -1,4 +1,5 @@
 import type { Commands } from '#local-ci/core/config/pipeline/job/commands.js';
+import type { Shells } from '#local-ci/core/config/preset/shells.js';
 
 /** Information with which each worker is initalized */
 export interface WorkerData {
@@ -14,6 +15,8 @@ export interface WorkerData {
   logFile?: string;
   /** If a command fails execute subsequent commands anyways */
   allowedToFail?: boolean | 'subcommands';
+  /** All available shells */
+  shells?: Shells;
   /** [Windows workaround] Atomic lock for spawn calls (stores the owning thread ID) */
   spawnLockBuffer?: SharedArrayBuffer;
 }

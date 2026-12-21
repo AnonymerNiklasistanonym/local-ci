@@ -3,6 +3,7 @@
 import { platform as currentPlatform } from 'os';
 
 import type { Commands, PlatformCommands, RawCommand, RawOrShellCommand } from './pipeline/job/commands.js';
+import type { Variables } from './preset/variables.js';
 
 const PLACEHOLDER_RE = /\$\{LOCAL_CI:([^}]+)\}/g;
 
@@ -76,6 +77,24 @@ export const getPlatformCommands = (commands: PlatformCommands, platform = curre
     return commands.default as Commands;
   }
   return commands;
+};
+
+export const getVariableValue = (variables: Variables | undefined, name: string): string | undefined => {
+  if (!variables) return undefined;
+  const variable = variables[name];
+  if (typeof variable === 'string') {
+    return variable;
+  }
+  if (Array.isArray(variable)) {
+    throw Error('Not yet implemented');
+  }
+  if (typeof variable.value === 'string') {
+    return variable.value;
+  }
+  if (Array.isArray(variable.value)) {
+    throw Error('Not yet implemented');
+  }
+  return undefined;
 };
 
 //#endregion

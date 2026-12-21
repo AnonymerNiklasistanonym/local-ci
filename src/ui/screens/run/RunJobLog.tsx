@@ -52,7 +52,11 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
         {message.customShell && <Badge color="blue">{message.customShell.name}</Badge>}
         {message.customShell && (
           <Text color="gray" dimColor>
-            ({message.customShell.file} {message.customShell.args.join(' ')})
+            (
+            {[message.customShell.file, ...(message.customShell.args || []), message.customShell.flag]
+              .filter(Boolean)
+              .join(' ')}
+            )
           </Text>
         )}
       </>

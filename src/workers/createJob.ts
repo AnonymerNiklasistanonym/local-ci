@@ -3,10 +3,12 @@ import type { Worker } from 'worker_threads';
 import type { Logger } from 'pino';
 
 import type { InternalJob } from '#local-ci/core/config/pipeline/pipeline.js';
+import type { Shells } from '#local-ci/core/config/preset/shells.js';
 import { getPlatformCommands } from '#local-ci/core/config/variableResolver.js';
 
 import { createWorker } from './create.js';
 import type { WorkerMessage } from './messages.js';
+import { SHELLS } from './shells.js';
 
 export interface CreateWorkerJobResult {
   code?: number;
@@ -33,6 +35,7 @@ export const createWorkerJob = (
   columns: number,
   logger: Logger,
   logFile?: string,
+  shells?: Shells,
 ) =>
   new Promise<CreateWorkerJobResult>((resolve) => {
     const worker = createWorker(
@@ -43,6 +46,7 @@ export const createWorkerJob = (
         cwd: job.cwd,
         jobId: job.id,
         logFile,
+        shells: { ...SHELLS, ...shells },
       },
       onMessage,
       logger,

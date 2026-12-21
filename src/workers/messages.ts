@@ -3,7 +3,8 @@ type Timestamp = string;
 export type CustomShellInfo = {
   name: string;
   file: string;
-  args: string[];
+  flag?: string;
+  args?: string[];
 };
 
 export type ShellInfo = {

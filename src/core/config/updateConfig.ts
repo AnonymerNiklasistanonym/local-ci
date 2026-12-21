@@ -6,7 +6,7 @@ import type { Config, InternalConfig } from './index.js';
 import type { Job } from './pipeline/job/job.js';
 import type { InternalJob, InternalStage } from './pipeline/pipeline.js';
 import type { Stage } from './pipeline/stage/stage.js';
-import { resolvePlatformCommands } from './variableResolver.js';
+import { getVariableValue, resolvePlatformCommands } from './variableResolver.js';
 
 // TODO Implement name base filtering like label or job name
 const LABEL_PREFIX = ':';
@@ -98,18 +98,9 @@ export const updateConfigFile = (
               indexJob++;
               return internalJobs.concat({
                 ...currJob,
-                commands: resolvePlatformCommands(currJob.commands, (name) => {
-                  if (
-                    preset &&
-                    preset.variables &&
-                    name in preset.variables &&
-                    // In the future variables or stuff may be supported
-                    typeof preset.variables[name] === 'string'
-                  ) {
-                    return preset.variables[name];
-                  }
-                  return undefined;
-                }),
+                commands: resolvePlatformCommands(currJob.commands, (name) =>
+                  getVariableValue(preset?.variables, name),
+                ),
                 id: jobId,
                 stageId,
               });

@@ -32,5 +32,6 @@
   },
   "message-pipeline-state-title": "Pipelinezustand:",
   "message-pipeline-exit-code": "Exit-Code:",
+  "shells-info-title": "Shells:",
   "variables-info-title": "Variablen:"
 }

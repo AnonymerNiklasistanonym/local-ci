@@ -5,6 +5,7 @@ import type { Logger } from 'pino';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
 import type { InternalStage } from '#local-ci/core/config/pipeline/pipeline.js';
+import type { Shells } from '#local-ci/core/config/preset/shells.js';
 import { createWorkerJob, type CreateWorkerJobResult } from '#local-ci/workers/createJob.js';
 
 import { pipelineReducer, pipelineReducerInitialState, type PipelineReducerAction } from './reducer/pipeline.js';
@@ -13,9 +14,10 @@ interface UsePipelineProps {
   stages: InternalStage[];
   logger: Logger;
   logFilePrefix?: string;
+  shells?: Shells;
 }
 
-export function usePipeline({ stages, logFilePrefix, logger }: UsePipelineProps) {
+export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipelineProps) {
   const { columns } = useWindowSize();
   const [pipelineState, dispatchPipelineState] = useReducer(pipelineReducer, pipelineReducerInitialState);
   const stateRef = useRef(pipelineState);
@@ -63,6 +65,7 @@ export function usePipeline({ stages, logFilePrefix, logger }: UsePipelineProps)
               columnsRef.current - 10,
               logger,
               logFilePrefix ? `${logFilePrefix}_worker_${job.id}.log` : undefined,
+              shells,
             );
             stagePromises.push(
               worker
@@ -132,7 +135,7 @@ export function usePipeline({ stages, logFilePrefix, logger }: UsePipelineProps)
     },
     // TODO Find a better solution
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-    [dispatchPipelineStateNext, logFilePrefix, logger, runId, stages],
+    [dispatchPipelineStateNext, logFilePrefix, logger, runId, shells, stages],
   );
 
   const reset = useCallback(() => {

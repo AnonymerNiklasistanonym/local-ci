@@ -3,7 +3,12 @@ import { Box, Text } from 'ink';
 
 import type { Job } from '#local-ci/core/config/pipeline/job/job.js';
 import type { Preset } from '#local-ci/core/config/preset/preset.js';
-import { getPlatformCommands, resolvePlatformCommands } from '#local-ci/core/config/variableResolver.js';
+import { resolveShell } from '#local-ci/core/config/shellResolver.js';
+import {
+  getPlatformCommands,
+  getVariableValue,
+  resolvePlatformCommands,
+} from '#local-ci/core/config/variableResolver.js';
 
 interface InfoJobProps {
   indexStage: number;
@@ -13,12 +18,9 @@ interface InfoJobProps {
 }
 
 export const InfoJob = ({ indexStage, indexJob, job, preset }: InfoJobProps) => {
-  const resolvedPlatformCommands = resolvePlatformCommands(job.commands, (name) => {
-    if (preset && preset.variables && name in preset.variables && typeof preset.variables[name] === 'string') {
-      return preset.variables[name];
-    }
-    return undefined;
-  });
+  const resolvedPlatformCommands = resolvePlatformCommands(job.commands, (name) =>
+    getVariableValue(preset?.variables, name),
+  );
   const currentPlatformCommands = getPlatformCommands(resolvedPlatformCommands);
   return (
     <Box flexDirection="column" marginLeft={1}>
@@ -51,19 +53,27 @@ export const InfoJob = ({ indexStage, indexJob, job, preset }: InfoJobProps) => 
         </Box>
       )}
       {Array.isArray(currentPlatformCommands) &&
-        currentPlatformCommands.map((command, k) => (
-          <Box key={k} flexDirection="row" marginLeft={1} gap={1}>
-            {typeof command === 'string' && <Text dimColor>$ {command}</Text>}
-            {Array.isArray(command) && <Text dimColor>$ {command.join(' ')}</Text>}
-            {typeof command === 'object' && 'run' in command && (
-              <>
-                <Text dimColor>$ {command.run}</Text>
-                {/* TODO Add actual shell arguments here */}
-                <Badge color={'blue'}>{command.shell}</Badge>
-              </>
-            )}
-          </Box>
-        ))}
+        currentPlatformCommands.map((command, k) => {
+          const shell =
+            (typeof command === 'object' && 'run' in command && resolveShell(preset?.shells, command.shell)) ||
+            undefined;
+          return (
+            <Box key={k} flexDirection="row" marginLeft={1} gap={1}>
+              {typeof command === 'string' && <Text dimColor>$ {command}</Text>}
+              {Array.isArray(command) && <Text dimColor>$ {command.join(' ')}</Text>}
+              {typeof command === 'object' && 'run' in command && (
+                <>
+                  <Text dimColor>$ {command.run}</Text>
+                  {/* TODO Add actual shell arguments here */}
+                  <Badge color={'blue'}>{command.shell}</Badge>
+                  {shell && (
+                    <Text dimColor>({[shell.file, ...(shell.args || []), shell.flag].filter(Boolean).join(' ')})</Text>
+                  )}
+                </>
+              )}
+            </Box>
+          );
+        })}
     </Box>
   );
 };

@@ -3,6 +3,7 @@ import { Box } from 'ink';
 import type { Preset } from '#local-ci/core/config/preset/preset.js';
 
 import { InfoFilter } from './InfoFilter.js';
+import { InfoShells } from './InfoShells.js';
 import { InfoVariables } from './InfoVariables.js';
 
 interface InfoPresetProps {
@@ -14,6 +15,7 @@ export const InfoPreset = ({ preset }: InfoPresetProps) => {
     <Box flexDirection="column">
       {preset && <InfoFilter {...preset} />}
       {preset && <InfoVariables {...preset} />}
+      {preset && <InfoShells {...preset} />}
     </Box>
   );
 };

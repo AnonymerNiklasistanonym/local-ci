@@ -11,8 +11,11 @@ export const InfoVariables = ({ variables }: Preset) => {
       <Text>{t('variables-info-title')}</Text>
       {Object.entries(variables).map(([key, value]) => (
         <Box key={key} flexDirection="row" columnGap={1}>
-          <Text bold>- {key}: </Text>
-          <Text color={'blue'}>{typeof value === 'string' ? value : JSON.stringify(value)}</Text>
+          <Text bold>- {key}:</Text>
+          <Text color={'blue'}>
+            {typeof value === 'string' ? value : Array.isArray(value) ? value.join(', ') : value.value}
+          </Text>
+          {typeof value === 'object' && 'description' in value && <Text dimColor>({value.description})</Text>}
         </Box>
       ))}
     </Box>
