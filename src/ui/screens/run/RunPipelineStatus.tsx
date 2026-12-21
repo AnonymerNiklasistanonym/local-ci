@@ -16,7 +16,7 @@ const stageLabel = (stage: StageState): string => {
   const duration = stage.startTimeMs
     ? stage.timeWorkerMs
       ? ` (${humanTimeDuration(stage.timeWorkerMs)})`
-      : ' (…)'
+      : ` (${humanTimeDuration(performance.now() - stage.startTimeMs)})`
     : '';
   return `${stage.id} ${stage.name}${duration}`;
 };
@@ -67,7 +67,7 @@ export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatus
   const { columns } = useWindowSize();
 
   // Longest stage label determines the fixed left column width (plus the gap)
-  const stageColWidth = Math.max(0, ...stages.map((s) => stageLabel(s).length)) + 2;
+  const stageColWidth = Math.max(0, ...stages.map((s) => stageLabel(s).length));
   // The remaining width is for the jobs
   const jobsWidth = Math.max(1, columns - stageColWidth);
 
@@ -80,7 +80,7 @@ export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatus
         return (
           <Box flexDirection="row" key={indexStage}>
             {/* Fixed width stage */}
-            <Box width={stageColWidth} flexShrink={0} marginRight={2}>
+            <Box width={stageColWidth} flexShrink={0} marginRight={3}>
               <StatusStage stage={stage} isActive={isStageActive} />
             </Box>
 
