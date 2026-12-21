@@ -3,3 +3,5 @@ dist*
 *.log
 local-ci-v*
 *.tgz
+*.cast
+termsvg

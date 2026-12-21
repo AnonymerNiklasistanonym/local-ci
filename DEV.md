@@ -147,6 +147,35 @@ Make also sure to add a `repository` entry to the `package.json` which directly 
 > Per default `npm` only allows staged publishing meaning you need to review the package before it will be released.
 > If you want to directly publish you need to enable the checkbox for it to also directly publish.
 
+## Animation
+
+To generate the animation on the main README do the following:
+
+1. Record the TUI interaction
+
+   ```sh
+   asciinema rec readme.cast
+   # enter Ctrl+D to exit
+   ```
+
+   Or do an automated recording by providing a `.sh` file:
+
+   ```sh
+   asciinema rec -c ./docs/demo.sh readme.cast --overwrite
+   # Add a 4s pause to the last frame
+   echo '[4, "o", " "]' >> readme.cast
+   ```
+
+2. Convert the recording to a `.svg`
+
+   > It's recommended to switch to a dark mode terminal theme
+
+   ```sh
+   termsvg export readme.cast
+   ```
+
+   > https://github.com/MrMarble/termsvg has a release page where precompiled binaries exist
+
 ## Commands (TODO)
 
 - Create logs

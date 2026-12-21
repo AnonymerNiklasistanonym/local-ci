@@ -13,22 +13,24 @@ One of the reasons why this was created is that Powershell is horrible at runnin
 > - [x] Log file support
 > - [x] Correct return value
 > - [x] Show return value of commands in output/logs
-> - [ ] Early exit on pipeline failure
-> - [ ] Filter jobs/stages
+> - [x] Early exit on pipeline failure
+> - [x] Filter jobs/stages
 > - [x] Create a file log on demand
-> - [ ] Update design
+> - [x] Update design
+>   - [x] Support different screen sizes/variable amount of jobs per stage with no visual bugs
 > - [x] If it fails in non-interactive render error log as is
 > - [x] Select first failed (not allowed to fail) job when jobs fail
 > - [x] Add buttons/keyboard key listeners (if in interactive mode)
 >   - [x] Button to rerun pipeline
 >   - [ ] Button to rerun job
 >   - [x] Copy the full log of the current job to the clipboard
-> - [ ] Detect bad error codes in commands
-> - [ ] Select preset on start
+> - [x] Detect bad error codes in commands
+> - [x] Select preset on start
 >   - [ ] Switch preset while running (navigate to preset selection)
-> - [ ] Investigate and fix windows blocking worker threads
-> - [ ] Implement selecting a custom shell like cmd, powershell
-> - [ ] Implement variable substitution
+> - [x] Investigate and fix windows blocking worker threads
+> - [x] Implement selecting a shell like cmd, powershell
+>   - [ ] Allow presets to customize shells
+> - [x] Implement variable substitution
 > - [ ] Switch interactive mode while running with `i`
 
 ```
@@ -59,10 +61,6 @@ Options:
 Demo:
 
 ![Demo](./docs/demo.png)
-
-Demo recording (as a git hook):
-
-![Demo recording](./docs/demo.svg)
 
 ## Configration
 
