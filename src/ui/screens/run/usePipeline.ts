@@ -9,13 +9,13 @@ import { createWorkerJob, type CreateWorkerJobResult } from '#local-ci/workers/c
 
 import { pipelineReducer, pipelineReducerInitialState, type PipelineReducerAction } from './reducer/pipeline.js';
 
-interface UseJobsProps {
+interface UsePipelineProps {
   stages: InternalStage[];
   logger: Logger;
   logFilePrefix?: string;
 }
 
-export function useJobs({ stages, logFilePrefix, logger }: UseJobsProps) {
+export function usePipeline({ stages, logFilePrefix, logger }: UsePipelineProps) {
   const { columns } = useWindowSize();
   const [pipelineState, dispatchPipelineState] = useReducer(pipelineReducer, pipelineReducerInitialState);
   const stateRef = useRef(pipelineState);

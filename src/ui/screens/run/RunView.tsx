@@ -21,7 +21,7 @@ import { createJobStateDisplayName, createJobStateInfo } from './helper/state.js
 import { RunJobDetails } from './RunJobDetails.js';
 import { RunJobLog } from './RunJobLog.js';
 import { RunPipelineStatus } from './RunPipelineStatus.js';
-import { useJobs } from './useJobs.js';
+import { usePipeline } from './usePipeline.js';
 
 interface RunViewProps extends GenericViewProps {
   renderAsString?: boolean;
@@ -65,7 +65,7 @@ const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols 
 export function RunView({ config, fullscreen, interactive, logFilePrefix, logger, timestamps }: RunViewProps) {
   const { columns } = useWindowSize();
   const { t } = useTranslation();
-  const { pipelineState, stageStates, jobStates, reset } = useJobs({
+  const { pipelineState, stageStates, jobStates, reset } = usePipeline({
     logFilePrefix,
     logger,
     stages: config.pipeline.stages,
