@@ -65,10 +65,11 @@ export const InfoJob = ({ indexStage, indexJob, job, preset }: InfoJobProps) => 
                 <>
                   <Text dimColor>$ {command.run}</Text>
                   {/* TODO Add actual shell arguments here */}
-                  <Badge color={'blue'}>{command.shell}</Badge>
+                  <Badge color={shell ? 'blue' : 'red'}>{command.shell}</Badge>
                   {shell && (
                     <Text dimColor>({[shell.file, ...(shell.args || []), shell.flag].filter(Boolean).join(' ')})</Text>
                   )}
+                  {!shell && <Text color={'red'}>(Unable to find shell)</Text>}
                 </>
               )}
             </Box>

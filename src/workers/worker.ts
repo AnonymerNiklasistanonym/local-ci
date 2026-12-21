@@ -116,8 +116,7 @@ const main = async (): Promise<number> => {
           // switch to argv mode: already split, no shell
           shell = false;
         } else {
-          // TODO Add in the future
-          throw Error('Custom shells are not yet supported');
+          throw Error(`Unable to find shell ${shellKind}`);
         }
       } else if (Array.isArray(parsedCommand)) {
         [file, ...args] = parsedCommand;
@@ -133,8 +132,7 @@ const main = async (): Promise<number> => {
           // switch to argv mode: already split, no shell
           shell = false;
         } else {
-          // TODO Add in the future
-          throw Error('Custom shells are not yet supported');
+          throw Error(`Unable to find shell ${shellKind}`);
         }
       } else {
         throw Error("Command can't be parsed");
