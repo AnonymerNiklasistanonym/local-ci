@@ -29,11 +29,6 @@ export const JobT = Type.Object(
         }),
       ),
     ),
-    mandatory: Type.Optional(
-      Type.Boolean({
-        description: 'Always run this job, even when filter is applied',
-      }),
-    ),
     name: Type.Optional(Type.String({ description: 'The name of the job' })),
     optional: Type.Optional(
       Type.Boolean({

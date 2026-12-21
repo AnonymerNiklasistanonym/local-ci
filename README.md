@@ -74,8 +74,7 @@ The structure is very simple:
 To quickly enable/disable stages and stages each of them has the following properties:
 
 - `label`: A list of strings that will run this job in case it is found as part of the CLI option list `--only :label`
-- `mandatory`: Runs the job/stage even if it wasn't specified (like an `install` stage/job)
-- `explicit`: Does not run the job/stage if it wasn't explicitly specified via a `label`
+- `optional`: Does not run the job/stage if it wasn't explicitly specified via a `label`
 
 Example:
 
@@ -83,51 +82,52 @@ Example:
 {
   "$schema": "./local-ci.schema.json",
   "name": "example",
-  "stages": [
-    {
-      // Make sure that the dependencies are in sync
-      "name": "install",
-      "mandatory": true,
-      "jobs": [
-        {
-          "name": "npm depdendencies",
-          "commands": [["npm", "ci"]],
-        },
-      ],
-    },
-    {
-      // Check that there are no format/lint or build issues
-      "name": "check",
-      "jobs": [
-        {
-          "name": "format",
-          "allowedToFail": true,
-          "commands": [["npm", "run", "format:check"]],
-        },
-        {
-          "name": "format:fix",
-          "explicit": true,
-          "labels": ["fix"],
-          "commands": [["npm", "run", "format"]],
-        },
-        {
-          "name": "lint",
-          "allowedToFail": true,
-          "commands": [["npm", "run", "lint:check"]],
-        },
-        {
-          "name": "lint:fix",
-          "explicit": true,
-          "labels": ["fix"],
-          "commands": [["npm", "run", "lint"]],
-        },
-        {
-          "name": "build",
-          "commands": [["npm", "run", "build"]],
-        },
-      ],
-    },
-  ],
+  "pipeline": {
+    "stages": [
+      {
+        // Make sure that the dependencies are in sync
+        "name": "install",
+        "jobs": [
+          {
+            "name": "npm depdendencies",
+            "commands": [["npm", "ci"]],
+          },
+        ],
+      },
+      {
+        // Check that there are no format/lint or build issues
+        "name": "check",
+        "jobs": [
+          {
+            "name": "format",
+            "allowedToFail": true,
+            "commands": [["npm", "run", "format:check"]],
+          },
+          {
+            "name": "format:fix",
+            "explicit": true,
+            "labels": ["fix"],
+            "commands": [["npm", "run", "format"]],
+          },
+          {
+            "name": "lint",
+            "allowedToFail": true,
+            "commands": [["npm", "run", "lint:check"]],
+          },
+          {
+            "name": "lint:fix",
+            "explicit": true,
+            "labels": ["fix"],
+            "commands": [["npm", "run", "lint"]],
+          },
+          {
+            "name": "build",
+            "commands": [["npm", "run", "build"]],
+          },
+        ],
+      },
+    ],
+  },
 }
 ```
 
@@ -156,19 +156,28 @@ Create an example file `.local-ci.json`:
 ```json
 {
   "name": "Example",
-  "stages": [
-    {
-      "name": "hello world",
-      "jobs": [
-        {
-          "commands": [["echo", "hello world"]]
-        },
-        {
-          "commands": [["sleep", "10"]]
-        }
-      ]
+  "presets": {
+    "default": {
+      "variables": {
+        "SECONDS": "2"
+      }
     }
-  ]
+  },
+  "pipeline": {
+    "stages": [
+      {
+        "name": "hello world",
+        "jobs": [
+          {
+            "commands": [["echo", "hello world"]]
+          },
+          {
+            "commands": [["sleep", "${LOCAL_CI:SECONDS}"]]
+          }
+        ]
+      }
+    ]
+  }
 }
 ```
 

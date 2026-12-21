@@ -19,7 +19,6 @@ export const InfoStage = ({ indexStage, preset, stage }: InfoStageProps) => {
         <Text>
           #{indexStage} {stage.name ?? 'Stage'}
         </Text>
-        {stage.mandatory ? <Badge color={'yellow'}>mandatory</Badge> : ''}
         {stage.optional ? <Badge color={'yellow'}>disabled by default</Badge> : ''}
         {stage.labels?.map((label, l) => (
           <Badge key={l} color={'magenta'}>

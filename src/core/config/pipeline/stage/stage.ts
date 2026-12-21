@@ -13,11 +13,6 @@ export const StageT = Type.Object(
         }),
       ),
     ),
-    mandatory: Type.Optional(
-      Type.Boolean({
-        description: 'Always run this stage, even when filter is applied',
-      }),
-    ),
     name: Type.Optional(Type.String({ description: 'The name of the stage' })),
     optional: Type.Optional(
       Type.Boolean({

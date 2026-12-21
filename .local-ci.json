@@ -18,7 +18,6 @@
     "stages": [
       {
         "name": "install",
-        "mandatory": true,
         "jobs": [
           {
             "name": "npm depdendencies",

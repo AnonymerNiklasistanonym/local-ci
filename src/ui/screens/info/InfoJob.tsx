@@ -26,7 +26,6 @@ export const InfoJob = ({ indexStage, indexJob, job, preset }: InfoJobProps) => 
         <Text>
           #{indexStage}.{indexJob} {job.name ?? 'Job'}
         </Text>
-        {job.mandatory ? <Badge color={'yellow'}>mandatory</Badge> : ''}
         {job.optional ? <Badge color={'yellow'}>disabled by default</Badge> : ''}
         {job.allowedToFail ? <Badge color={'yellow'}>allowed to fail</Badge> : ''}
         {job.labels?.map((label, l) => (
