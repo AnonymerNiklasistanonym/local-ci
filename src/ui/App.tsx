@@ -86,7 +86,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
   }, [also, configFile, logger, only, other.preset, skip]);
 
   if (error !== undefined) {
-    return <ErrorView error={error} />;
+    return <ErrorView error={error} fullscreen={other.fullscreen} />;
   }
 
   if (config) {

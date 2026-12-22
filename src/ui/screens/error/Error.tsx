@@ -1,19 +1,28 @@
-import { Box, Text, useApp } from 'ink';
+import { Box, renderToString, Text, useApp } from 'ink';
 import { useEffect, useMemo } from 'react';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import { ConfigError } from '#local-ci/core/config/configError.js';
 
 interface ErrorViewProps {
-  error?: Error | ConfigError;
+  error: Error | ConfigError;
+  fullscreen: boolean;
 }
 
-export function ErrorView({ error }: ErrorViewProps) {
+export function ErrorView({ error, fullscreen }: ErrorViewProps) {
   const { exit } = useApp();
 
   useEffect(() => {
-    exit({ exitCode: 1 } satisfies CommandReturnValue);
-  }, [exit]);
+    exit({
+      additionalOutput: fullscreen
+        ? () =>
+            renderToString(<ErrorView error={error} fullscreen={fullscreen} />, {
+              columns: process.stdout.columns,
+            })
+        : undefined,
+      exitCode: 1,
+    } satisfies CommandReturnValue);
+  }, [error, exit, fullscreen]);
 
   const errorStack = useMemo(() => {
     const stacks: string[] = [];
