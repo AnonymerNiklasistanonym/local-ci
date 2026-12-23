@@ -1,6 +1,6 @@
 {
   "name": "@anonymerniklasistanonym/local-ci",
-  "version": "0.1.7-beta.2",
+  "version": "0.1.7-beta.3",
   "private": false,
   "description": "run your own local ci for example as part of a git hook",
   "license": "MIT",
