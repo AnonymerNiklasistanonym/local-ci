@@ -2,6 +2,10 @@
   "filter-info-also-run": "Führe außerdem aus:",
   "filter-info-only-run": "Führe nur aus:     ",
   "filter-info-skip": "Überspringe:       ",
+  "generic": {
+    "on": "An",
+    "off": "Aus"
+  },
   "logs-allowed-to-fail": "Erlaube Fehler",
   "logs-allowed-to-fail-subcommands": "Erlaube Fehler und fahre mit folgenden Befehlen fort",
   "logs-start-thread": "START: Thread {{thread}}",
@@ -11,6 +15,7 @@
   "logs-error-message": "FEHLER{{message}}",
   "logs-abort-message": "ABBRUCH{{message}}",
   "instructions-exit-interactive-application": "Interaktive Ansicht verlassen",
+  "instructions-switch-interactive-mode": "Interaktiv",
   "instructions-quit-application": "Schließen",
   "instructions-restart-pipeline": "Neustart",
   "instructions-skip-pipeline": "Überspringen",

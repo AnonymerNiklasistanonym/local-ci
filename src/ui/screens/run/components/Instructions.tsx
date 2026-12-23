@@ -11,6 +11,15 @@ interface InstructionsProps {
   pipelineState?: PipelineState;
 }
 
+function InteractiveToString({ interactive }: InstructionsProps) {
+  const { t } = useTranslation();
+
+  if (typeof interactive === 'boolean') {
+    return interactive ? t('generic.on') : t('generic.off');
+  }
+  return t(`message-pipeline-state.${interactive}`);
+}
+
 export function Instructions({ interactive, pipelineState }: InstructionsProps) {
   const { columns } = useWindowSize();
   const { t } = useTranslation();
@@ -33,8 +42,13 @@ export function Instructions({ interactive, pipelineState }: InstructionsProps) 
       </Text>
     ),
     interactive && pipelineState !== 'running' && (
-      <Text key="skip-pipeline" dimColor>
+      <Text key="exit-interactive-application" dimColor>
         e {t('instructions-exit-interactive-application')}
+      </Text>
+    ),
+    (interactive || pipelineState === 'running') && (
+      <Text key="switch-interactive-mode" dimColor>
+        i {t('instructions-switch-interactive-mode')} [<InteractiveToString interactive={interactive} />]
       </Text>
     ),
     <Text key="version" dimColor>

@@ -22,7 +22,7 @@ export interface CommandOptionsFilter {
 export interface CommandOptions extends CommandOptionsFilter {
   config: string;
   fullscreen: boolean;
-  interactive: boolean | 'error' | 'warning';
+  interactive: boolean | 'error' | 'fail' | 'warning';
   language: (typeof SUPPORTED_LANGUAGES)[number];
   logDir?: string;
   logLevelConsole: LevelWithSilent;
@@ -45,7 +45,7 @@ export const command = new Command()
   .option('-f, --fullscreen', 'render in fullscreen (clears screen on exit)', false)
   .addOption(
     new Option('-i, --interactive [when]', 'do not close the program if the pipeline has finished')
-      .choices(['error', 'warning'])
+      .choices(['warning', 'fail', 'error'])
       .default(false),
   )
   .option('-t, --timestamps', 'show timestamps in logs', false)

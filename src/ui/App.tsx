@@ -27,7 +27,7 @@ interface AppProps extends CommandOptions {
 export interface GenericViewProps {
   config: InternalConfig;
   fullscreen: boolean;
-  interactive: boolean | 'error' | 'warning';
+  interactive: CommandOptions['interactive'];
   logFilePrefix?: string;
   logger: Logger;
   presetName: string;

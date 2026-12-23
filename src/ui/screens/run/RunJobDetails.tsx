@@ -1,10 +1,9 @@
 import { Box, Text, useWindowSize } from 'ink';
 
-import type { CommandOptions } from '#local-ci/cli/index.js';
 import { ElapsedTime } from '#local-ci/ui/components/ElapsedTime.js';
 import { TerminalWindow } from '#local-ci/ui/components/TerminalWindow.js';
 import { statusColor, statusIcon } from '#local-ci/ui/constants/status.js';
-import type { JobState, PipelineState } from '#local-ci/workers/states.js';
+import type { JobState } from '#local-ci/workers/states.js';
 
 import { InstructionsTerminal } from './components/InstructionsTerminal.js';
 import { createJobStateInfo } from './helper/state.js';
@@ -16,18 +15,9 @@ interface RunJobDetailsProps {
   heightOffset: number;
   activeJob: JobState;
   showTimestamps?: boolean;
-  interactive: CommandOptions['interactive'];
-  pipelineState: PipelineState;
 }
 
-export const RunJobDetails = ({
-  activeJob,
-  heightOffset,
-  heightView,
-  interactive,
-  pipelineState,
-  showTimestamps,
-}: RunJobDetailsProps) => {
+export const RunJobDetails = ({ activeJob, heightOffset, heightView, showTimestamps }: RunJobDetailsProps) => {
   const { rows } = useWindowSize();
   return (
     <Box flexDirection="column">
@@ -46,14 +36,7 @@ export const RunJobDetails = ({
               statusIcon[activeJob.status]
             )
           }
-          instructions={
-            <InstructionsTerminal
-              interactive={interactive}
-              activeJob={activeJob}
-              pipelineState={pipelineState}
-              heightOffset={heightOffset}
-            />
-          }
+          instructions={<InstructionsTerminal activeJob={activeJob} heightOffset={heightOffset} />}
           height={rows - heightView}
           inProgress={activeJob.status === 'running'}
         >

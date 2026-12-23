@@ -2,17 +2,14 @@ import { Box, Text } from 'ink';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CommandOptions } from '#local-ci/cli/index.js';
-import type { JobState, PipelineState } from '#local-ci/workers/states.js';
+import type { JobState } from '#local-ci/workers/states.js';
 
 interface InstructionsProps {
   activeJob?: JobState;
-  pipelineState?: PipelineState;
   heightOffset: number;
-  interactive: CommandOptions['interactive'];
 }
 
-export function InstructionsTerminal({ activeJob, interactive: _interactive, heightOffset }: InstructionsProps) {
+export function InstructionsTerminal({ activeJob, heightOffset }: InstructionsProps) {
   const { t } = useTranslation();
 
   const instructions = [

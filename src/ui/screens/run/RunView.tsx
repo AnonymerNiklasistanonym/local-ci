@@ -85,12 +85,13 @@ export function RunView({
   const [showTimestamps, setShowTimestamps] = useState(timestamps);
   // Remove 2 lines because this was needed on my machine for no specific reason :)
   const [terminalHeight, setTerminalHeight] = useState(fullscreen ? 0 : 2);
+  const [interactiveState, setInteractiveState] = useState(interactive);
 
   const containerRef = useRef(null);
   const { height: containerHeight, hasMeasured } = useBoxMetrics(containerRef);
 
   const showProgressBar = pipelineState === 'running';
-  const showInstructions = interactive || pipelineState === 'running';
+  const showInstructions = interactiveState || pipelineState === 'running';
 
   const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);
 
@@ -218,6 +219,16 @@ export function RunView({
       logger.debug(`User pressed ${input} to change the terminal size`);
       setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
     }
+    if (input === 'i') {
+      logger.debug(`User pressed ${input} to change the interactive mode`);
+      setInteractiveState((prev) => {
+        if (prev === false) return true;
+        if (prev === true) return 'warning';
+        if (prev === 'warning') return 'fail';
+        if (prev === 'fail') return 'error';
+        return false;
+      });
+    }
     if (input === 'e' && pipelineState && pipelineState !== 'running') {
       logger.debug(`User pressed ${input} to exit interactive view`);
       const exitCode = pipelineState === 'warning' || pipelineState === 'success' ? 0 : 1;
@@ -257,7 +268,7 @@ export function RunView({
 
   useEffect(() => {
     // If no job was selected and the pipeline has failed automatically select the first failed job
-    if (pipelineState && interactive && activeJobTracker === undefined) {
+    if (pipelineState && interactiveState && activeJobTracker === undefined) {
       switch (pipelineState) {
         case 'warning':
         case 'error':
@@ -272,33 +283,45 @@ export function RunView({
           break;
       }
     }
-  }, [activeJobTracker, interactive, jobStates, pipelineState]);
+  }, [activeJobTracker, interactiveState, jobStates, pipelineState]);
 
   useEffect(() => {
     // Exit if pipeline has finished and interactive does not prevent it
     switch (pipelineState) {
       case 'success':
-        if (interactive === true) {
-          logger.info({ interactive, pipelineState }, 'do not exit interactive mode');
+        if (interactiveState === true) {
+          logger.info({ interactive: interactiveState, pipelineState }, 'do not exit interactive mode');
           return;
         }
         exitView();
+      case 'fail':
+        if (interactiveState === true || interactiveState === 'warning' || interactiveState === 'fail') {
+          logger.info({ interactive: interactiveState, pipelineState }, 'do not exit interactive mode');
+          return;
+        }
+        exitView();
+        break;
       case 'error':
-        if (interactive === true || interactive === 'warning' || interactive === 'error') {
-          logger.info({ interactive, pipelineState }, 'do not exit interactive mode');
+        if (
+          interactiveState === true ||
+          interactiveState === 'warning' ||
+          interactiveState === 'fail' ||
+          interactiveState === 'error'
+        ) {
+          logger.info({ interactive: interactiveState, pipelineState }, 'do not exit interactive mode');
           return;
         }
         exitView();
         break;
       case 'warning':
-        if (interactive === true || interactive === 'warning') {
-          logger.info({ interactive, pipelineState }, 'do not exit interactive mode');
+        if (interactiveState === true || interactiveState === 'warning') {
+          logger.info({ interactive: interactiveState, pipelineState }, 'do not exit interactive mode');
           return;
         }
         exitView();
         break;
     }
-  }, [exitView, interactive, logger, pipelineState]);
+  }, [exitView, interactiveState, logger, pipelineState]);
 
   return (
     <Box flexDirection="column">
@@ -316,14 +339,12 @@ export function RunView({
         <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
 
         {/* Divider and instructions */}
-        {showInstructions && <Instructions interactive={interactive} pipelineState={pipelineState} />}
+        {showInstructions && <Instructions interactive={interactiveState} pipelineState={pipelineState} />}
       </Box>
       {/* Current job's log area */}
       {activeJob && (
         <RunJobDetails
           activeJob={activeJob}
-          interactive={interactive}
-          pipelineState={pipelineState}
           heightOffset={terminalHeight}
           heightView={
             hasMeasured
