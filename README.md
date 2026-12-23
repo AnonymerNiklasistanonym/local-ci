@@ -31,7 +31,8 @@ One of the reasons why this was created is that Powershell is horrible at runnin
 > - [x] Implement selecting a shell like cmd, powershell
 >   - [ ] Allow presets to customize shells
 > - [x] Implement variable substitution
-> - [ ] Switch interactive mode while running with `i`
+> - [ ] Switch interactive mode while running with `i` (add current value to instructions)
+> - [ ] Move shell resolver to convert step so the worker does not need to do it
 
 ```
 Usage: @anonymerniklasistanonym/local-ci [options] [mode]
@@ -135,6 +136,18 @@ Example:
     ],
   },
 }
+```
+
+Example arguments:
+
+```sh
+# write logs in the ./logs directory
+# show additional information
+# do not exit on pipeline fails, warnings or success but stay interactive
+# run the program in fullscreen
+# use German instead of the default English
+# skip install and build schema job
+--log-dir logs -v --interactive --also fix --fullscreen --language de --skip "#install" "build (schema)"
 ```
 
 ## Try it out

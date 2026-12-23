@@ -175,14 +175,3 @@ To generate the animation on the main README do the following:
    ```
 
    > https://github.com/MrMarble/termsvg has a release page where precompiled binaries exist
-
-## Commands (TODO)
-
-- Create logs
-- Skip install, schema
-- Use fullscreen
-- Configure custom language
-
-```sh
-npm run dev -- --log-dir . -v --interactive --also fix --fullscreen --language de --skip "#install" "build (schema)"
-```

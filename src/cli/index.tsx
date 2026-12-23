@@ -57,7 +57,7 @@ export const command = new Command()
       'set a custom log level for the console logger (set to silent during fullscreen)',
     )
       .choices(Object.values(pino.levels.labels))
-      .default('warn'),
+      .default('fatal'),
   )
   .addOption(
     new Option(

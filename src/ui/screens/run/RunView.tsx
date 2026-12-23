@@ -90,7 +90,7 @@ export function RunView({
   const { height: containerHeight, hasMeasured } = useBoxMetrics(containerRef);
 
   const showProgressBar = pipelineState === 'running';
-  const showInstructions = interactive || pipelineState;
+  const showInstructions = interactive || pipelineState === 'running';
 
   const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);
 

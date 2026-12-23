@@ -25,8 +25,9 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
     if (options.logDir) {
       await mkdir(options.logDir, { recursive: true });
     }
-    const logFilePrefix = options.logDir ? resolve(join(options.logDir, `${name}_${getTimeStampHour()}`)) : undefined;
-    const logFile = options.logDir ? join(options.logDir, `${name}_${getTimeStampHour()}.log`) : undefined;
+    const logId = `${name}_${getTimeStampHour()}`;
+    const logFilePrefix = options.logDir ? resolve(join(options.logDir, logId)) : undefined;
+    const logFile = options.logDir ? join(options.logDir, `${logId}.log`) : undefined;
     logger = createLogger(
       logFile,
       options.fullscreen ? 'silent' : options.logLevelConsole,
@@ -68,10 +69,13 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
     logger.info({ exitCode: result.exitCode }, 'Program exit');
 
     if (typeof result === 'object' && result.additionalOutput !== undefined) {
-      if (options.verbose) {
-        process.stderr.write('Additional output:\n');
+      const additionalOutput = result.additionalOutput();
+      if (additionalOutput.length > 0) {
+        if (options.verbose) {
+          process.stderr.write('Additional output:\n');
+        }
+        console.log(result.additionalOutput());
       }
-      console.log(result.additionalOutput());
     }
     logger.flush();
     process.exit(result.exitCode);
