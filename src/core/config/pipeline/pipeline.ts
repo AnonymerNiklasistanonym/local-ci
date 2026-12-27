@@ -5,7 +5,7 @@ import { JobT } from './job/job.js';
 import { StageT } from './stage/stage.js';
 
 //#region Internal Job
-export const InternalJobT = Type.Intersect([
+const InternalJobT = Type.Intersect([
   JobT,
   Type.Object({
     id: Type.String({ description: 'Internal pipeline ID for this job' }),
@@ -20,7 +20,7 @@ export type InternalJob = Static<typeof InternalJobT>;
 //#endregion
 
 //#region Internal Stage
-export const InternalStageT = Type.Intersect([
+const InternalStageT = Type.Intersect([
   StageT,
   Type.Object({
     id: Type.String({ description: 'Internal pipeline ID for this stage' }),
@@ -43,7 +43,7 @@ export const PipelineT = Type.Object(
     title: 'Pipeline',
   },
 );
-export type Pipeline = Static<typeof PipelineT>;
+//export type Pipeline = Static<typeof PipelineT>;
 
 export const InternalPipelineT = Type.Intersect([
   PipelineT,
@@ -51,6 +51,5 @@ export const InternalPipelineT = Type.Intersect([
     internalStages: Type.Array(InternalStageT),
   }),
 ]);
-
-export type InternalPipeline = Static<typeof InternalPipelineT>;
+//export type InternalPipeline = Static<typeof InternalPipelineT>;
 //#endregion

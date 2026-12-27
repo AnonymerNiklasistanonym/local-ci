@@ -25,7 +25,7 @@ export const getPlatformCommands = (commands: PlatformCommands, platform = curre
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-export const resolveRawOrShellCommand = (
+const resolveRawOrShellCommand = (
   command: RawOrShellCommand,
   cwd: string | undefined,
   resolveFunc: ResolveFunc,

@@ -1,8 +1,4 @@
 {
-  "ignoreDependencies": [
-    // Necessary for log formatting but is never imported just used by pino
-    "pino-pretty",
-  ],
   "health": {
     "thresholdOverrides": [
       {

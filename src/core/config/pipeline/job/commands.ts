@@ -25,14 +25,6 @@ export type RawCommand = Static<typeof RawCommandT>;
 //#endregion
 
 //#region Platform / Shell
-const PlatformKeyT = Type.Union([
-  Type.Literal('win32'),
-  Type.Literal('linux'),
-  Type.Literal('darwin'),
-  Type.Literal('default'),
-]);
-export type PlatformKey = Static<typeof PlatformKeyT>;
-
 const ShellT = Type.Union([
   Type.Literal('pwsh'),
   Type.Literal('cmd'),
@@ -40,7 +32,6 @@ const ShellT = Type.Union([
   Type.Literal('sh'),
   Type.String(),
 ]);
-export type Shell = Static<typeof ShellT>;
 //#endregion
 
 // One invocable command: which shell, and what to run in it.

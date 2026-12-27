@@ -23,7 +23,7 @@ export const ConfigT = Type.Object(
 );
 export type Config = Static<typeof ConfigT>;
 
-export const InternalConfigT = Type.Intersect([
+const InternalConfigT = Type.Intersect([
   ConfigT,
   Type.Object({
     displayName: Type.String({ description: 'The name of the stage' }),

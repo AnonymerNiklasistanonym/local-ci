@@ -21,6 +21,13 @@
           "value": "0"
         }
       },
+      "shells": {
+        "pwsh:custom": {
+          "file": "pwsh",
+          "flag": "-Command",
+          "args": ["-NoProfile", "-NonInteractive"]
+        }
+      },
       "skip": ["install"]
     }
   },
