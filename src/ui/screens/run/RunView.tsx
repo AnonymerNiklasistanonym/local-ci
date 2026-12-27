@@ -77,7 +77,7 @@ export function RunView({
     logFilePrefix,
     logger,
     shells: (config.presets && presetName in config.presets && config.presets[presetName].shells) || undefined,
-    stages: config.pipeline.stages,
+    stages: config.pipeline.internalStages,
   });
   const { exit } = useApp();
 

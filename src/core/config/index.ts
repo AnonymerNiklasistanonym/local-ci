@@ -28,6 +28,7 @@ export const InternalConfigT = Type.Intersect([
   Type.Object({
     displayName: Type.String({ description: 'The name of the stage' }),
     pipeline: InternalPipelineT,
+    preset: PresetT,
     source: Type.String({ description: 'The source of this configuration' }),
   }),
 ]);

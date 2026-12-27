@@ -1,5 +1,6 @@
 import { type Static, Type } from 'typebox';
 
+import { InternalCommandT } from './job/commands.js';
 import { JobT } from './job/job.js';
 import { StageT } from './stage/stage.js';
 
@@ -8,9 +9,10 @@ export const InternalJobT = Type.Intersect([
   JobT,
   Type.Object({
     id: Type.String({ description: 'Internal pipeline ID for this job' }),
-    stageId: Type.String({
+    idStage: Type.String({
       description: 'Internal pipeline ID for this jobs stage',
     }),
+    internalCommands: Type.Array(InternalCommandT),
   }),
 ]);
 
@@ -22,7 +24,7 @@ export const InternalStageT = Type.Intersect([
   StageT,
   Type.Object({
     id: Type.String({ description: 'Internal pipeline ID for this stage' }),
-    jobs: Type.Array(InternalJobT),
+    internalJobs: Type.Array(InternalJobT),
   }),
 ]);
 
@@ -46,7 +48,7 @@ export type Pipeline = Static<typeof PipelineT>;
 export const InternalPipelineT = Type.Intersect([
   PipelineT,
   Type.Object({
-    stages: Type.Array(InternalStageT),
+    internalStages: Type.Array(InternalStageT),
   }),
 ]);
 

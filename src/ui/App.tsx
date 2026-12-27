@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { CommandOptions, CommandReturnValue, Mode } from '#local-ci/cli/index.js';
 import type { InternalConfig } from '#local-ci/core/config/index.js';
 import { readConfigFile } from '#local-ci/core/config/readConfigFile.js';
-import { updateConfigFile } from '#local-ci/core/config/updateConfig.js';
+import { updateConfig } from '#local-ci/core/config/update/updateConfig.js';
 import { name } from '#local-ci/core/info/index.js';
 import { SUPPORTED_LANGUAGES } from '#local-ci/i18n/index.js';
 import pkg from '#root/package.json' with { type: 'json' };
@@ -66,16 +66,16 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
     readConfigFile(configFile)
       .then((readConfig) => {
         logger.debug({ readConfig }, 'read config file: success');
-        const internalConfig = updateConfigFile(
-          readConfig,
-          configFile,
-          {
+        const internalConfig = updateConfig({
+          cliFilter: {
             also,
             only,
             skip,
           },
-          other.preset,
-        );
+          config: readConfig,
+          configFile,
+          presetName: other.preset,
+        });
         logger.debug({ internalConfig }, 'updated read config file for internal use');
         setConfig(internalConfig);
       })

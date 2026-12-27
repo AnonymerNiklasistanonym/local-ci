@@ -30,7 +30,7 @@ export const updateStageState = (
   //#endregion
 
   //#region Update
-  const stageJobs = results.filter((a) => a.job.stageId === stageState.id);
+  const stageJobs = results.filter((a) => a.job.idStage === stageState.id);
   const failedJobs = stageJobs.filter((a) => jobStates.find((b) => b.id === a.job.id)?.status === 'error');
   const allowedToFailJobs = stageJobs.filter((a) => jobStates.find((b) => b.id === a.job.id)?.status === 'warning');
   const status =

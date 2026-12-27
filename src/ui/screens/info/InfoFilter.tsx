@@ -2,8 +2,8 @@ import { Badge } from '@inkjs/ui';
 import { Box, Text } from 'ink';
 import { useTranslation } from 'react-i18next';
 
+import { isLabel, isNotALabel } from '#local-ci/core/config/filter/filterStage.js';
 import type { Preset } from '#local-ci/core/config/preset/preset.js';
-import { isLabel, isNotALabel } from '#local-ci/core/config/updateConfig.js';
 import { colors } from '#local-ci/ui/theme/index.js';
 
 export const InfoFilter = ({ also, only, skip }: Preset) => {

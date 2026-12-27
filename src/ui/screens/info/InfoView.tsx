@@ -15,7 +15,7 @@ interface InfoViewProps extends GenericViewProps {
 export function InfoView({ config, logger, renderAsString, presetName, ...other }: InfoViewProps) {
   const { exit } = useApp();
 
-  const preset = (config.presets && config.presets[presetName]) || undefined;
+  const { displayName, pipeline, preset } = config;
 
   useEffect(() => {
     const additionalOutput = () =>
@@ -42,7 +42,7 @@ export function InfoView({ config, logger, renderAsString, presetName, ...other 
   return (
     <Box flexDirection="column" rowGap={1}>
       <Text bold color="cyan">
-        {config.displayName} ({presetName})
+        {displayName} ({presetName})
       </Text>
 
       {/* Legend */}
@@ -60,8 +60,8 @@ export function InfoView({ config, logger, renderAsString, presetName, ...other 
       <InfoPreset preset={preset} />
 
       {/* The current stages */}
-      {config.pipeline.stages.map((stage, i) => (
-        <InfoStage key={i} indexStage={i} preset={preset} stage={stage} />
+      {pipeline.internalStages.map((stage, i) => (
+        <InfoStage key={i} stage={stage} verbose={other.verbose} />
       ))}
     </Box>
   );

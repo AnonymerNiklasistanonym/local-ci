@@ -38,5 +38,9 @@
   "message-pipeline-state-title": "Pipelinezustand:",
   "message-pipeline-exit-code": "Exit-Code:",
   "shells-info-title": "Shells:",
+  "info-job": "Job",
+  "info-stage": "Stage",
+  "info-allowed-to-fail": "Erlaube Fehler",
+  "info-disabled-by-default": "Standardmäßig nicht aktiviert",
   "variables-info-title": "Variablen:"
 }

@@ -54,13 +54,13 @@
                                       "type": "array",
                                       "items": {
                                         "type": "string",
-                                        "description": "Commands that should be run in order after each other"
+                                        "description": "Command that should be run without shell interpretation"
                                       },
                                       "minItems": 1
                                     },
                                     {
                                       "type": "string",
-                                      "description": "Commands that should be run in order after each other"
+                                      "description": "Command that should be run using the shell"
                                     }
                                   ],
                                   "additionalProperties": false,
@@ -77,13 +77,13 @@
                                           "type": "array",
                                           "items": {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run without shell interpretation"
                                           },
                                           "minItems": 1
                                         },
                                         {
                                           "type": "string",
-                                          "description": "Commands that should be run in order after each other"
+                                          "description": "Command that should be run using the shell"
                                         }
                                       ],
                                       "additionalProperties": false,
@@ -128,13 +128,13 @@
                                         "type": "array",
                                         "items": {
                                           "type": "string",
-                                          "description": "Commands that should be run in order after each other"
+                                          "description": "Command that should be run without shell interpretation"
                                         },
                                         "minItems": 1
                                       },
                                       {
                                         "type": "string",
-                                        "description": "Commands that should be run in order after each other"
+                                        "description": "Command that should be run using the shell"
                                       }
                                     ],
                                     "additionalProperties": false,
@@ -151,13 +151,13 @@
                                             "type": "array",
                                             "items": {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run without shell interpretation"
                                             },
                                             "minItems": 1
                                           },
                                           {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run using the shell"
                                           }
                                         ],
                                         "additionalProperties": false,
@@ -210,13 +210,13 @@
                                           "type": "array",
                                           "items": {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run without shell interpretation"
                                           },
                                           "minItems": 1
                                         },
                                         {
                                           "type": "string",
-                                          "description": "Commands that should be run in order after each other"
+                                          "description": "Command that should be run using the shell"
                                         }
                                       ],
                                       "additionalProperties": false,
@@ -233,13 +233,13 @@
                                               "type": "array",
                                               "items": {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run without shell interpretation"
                                               },
                                               "minItems": 1
                                             },
                                             {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run using the shell"
                                             }
                                           ],
                                           "additionalProperties": false,
@@ -284,13 +284,13 @@
                                             "type": "array",
                                             "items": {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run without shell interpretation"
                                             },
                                             "minItems": 1
                                           },
                                           {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run using the shell"
                                           }
                                         ],
                                         "additionalProperties": false,
@@ -307,13 +307,13 @@
                                                 "type": "array",
                                                 "items": {
                                                   "type": "string",
-                                                  "description": "Commands that should be run in order after each other"
+                                                  "description": "Command that should be run without shell interpretation"
                                                 },
                                                 "minItems": 1
                                               },
                                               {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run using the shell"
                                               }
                                             ],
                                             "additionalProperties": false,
@@ -363,13 +363,13 @@
                                           "type": "array",
                                           "items": {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run without shell interpretation"
                                           },
                                           "minItems": 1
                                         },
                                         {
                                           "type": "string",
-                                          "description": "Commands that should be run in order after each other"
+                                          "description": "Command that should be run using the shell"
                                         }
                                       ],
                                       "additionalProperties": false,
@@ -386,13 +386,13 @@
                                               "type": "array",
                                               "items": {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run without shell interpretation"
                                               },
                                               "minItems": 1
                                             },
                                             {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run using the shell"
                                             }
                                           ],
                                           "additionalProperties": false,
@@ -437,13 +437,13 @@
                                             "type": "array",
                                             "items": {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run without shell interpretation"
                                             },
                                             "minItems": 1
                                           },
                                           {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run using the shell"
                                           }
                                         ],
                                         "additionalProperties": false,
@@ -460,13 +460,13 @@
                                                 "type": "array",
                                                 "items": {
                                                   "type": "string",
-                                                  "description": "Commands that should be run in order after each other"
+                                                  "description": "Command that should be run without shell interpretation"
                                                 },
                                                 "minItems": 1
                                               },
                                               {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run using the shell"
                                               }
                                             ],
                                             "additionalProperties": false,
@@ -516,13 +516,13 @@
                                           "type": "array",
                                           "items": {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run without shell interpretation"
                                           },
                                           "minItems": 1
                                         },
                                         {
                                           "type": "string",
-                                          "description": "Commands that should be run in order after each other"
+                                          "description": "Command that should be run using the shell"
                                         }
                                       ],
                                       "additionalProperties": false,
@@ -539,13 +539,13 @@
                                               "type": "array",
                                               "items": {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run without shell interpretation"
                                               },
                                               "minItems": 1
                                             },
                                             {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run using the shell"
                                             }
                                           ],
                                           "additionalProperties": false,
@@ -590,13 +590,13 @@
                                             "type": "array",
                                             "items": {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run without shell interpretation"
                                             },
                                             "minItems": 1
                                           },
                                           {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run using the shell"
                                           }
                                         ],
                                         "additionalProperties": false,
@@ -613,13 +613,13 @@
                                                 "type": "array",
                                                 "items": {
                                                   "type": "string",
-                                                  "description": "Commands that should be run in order after each other"
+                                                  "description": "Command that should be run without shell interpretation"
                                                 },
                                                 "minItems": 1
                                               },
                                               {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run using the shell"
                                               }
                                             ],
                                             "additionalProperties": false,
@@ -669,13 +669,13 @@
                                           "type": "array",
                                           "items": {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run without shell interpretation"
                                           },
                                           "minItems": 1
                                         },
                                         {
                                           "type": "string",
-                                          "description": "Commands that should be run in order after each other"
+                                          "description": "Command that should be run using the shell"
                                         }
                                       ],
                                       "additionalProperties": false,
@@ -692,13 +692,13 @@
                                               "type": "array",
                                               "items": {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run without shell interpretation"
                                               },
                                               "minItems": 1
                                             },
                                             {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run using the shell"
                                             }
                                           ],
                                           "additionalProperties": false,
@@ -743,13 +743,13 @@
                                             "type": "array",
                                             "items": {
                                               "type": "string",
-                                              "description": "Commands that should be run in order after each other"
+                                              "description": "Command that should be run without shell interpretation"
                                             },
                                             "minItems": 1
                                           },
                                           {
                                             "type": "string",
-                                            "description": "Commands that should be run in order after each other"
+                                            "description": "Command that should be run using the shell"
                                           }
                                         ],
                                         "additionalProperties": false,
@@ -766,13 +766,13 @@
                                                 "type": "array",
                                                 "items": {
                                                   "type": "string",
-                                                  "description": "Commands that should be run in order after each other"
+                                                  "description": "Command that should be run without shell interpretation"
                                                 },
                                                 "minItems": 1
                                               },
                                               {
                                                 "type": "string",
-                                                "description": "Commands that should be run in order after each other"
+                                                "description": "Command that should be run using the shell"
                                               }
                                             ],
                                             "additionalProperties": false,

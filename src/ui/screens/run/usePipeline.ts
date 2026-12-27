@@ -49,13 +49,13 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
         for (const stage of stages) {
           logger.debug({ stage }, 'Create stage and add jobs from it');
           dispatchPipelineStateNext({ stage, type: 'stage/add' });
-          logger.debug({ stageJobs: stage.jobs }, 'Create a worker for each job');
+          logger.debug({ stageJobs: stage.internalJobs }, 'Create a worker for each job');
 
           /** Abort the worker process before it has finished */
           const abortController = new AbortController();
           const stagePromises: Promise<CreateWorkerJobResult>[] = [];
 
-          for (const job of stage.jobs) {
+          for (const job of stage.internalJobs) {
             const worker = createWorkerJob(
               job,
               (msg) => dispatchPipelineStateNext({ job, logger, msg, type: 'job/update' }),
@@ -65,7 +65,6 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
               columnsRef.current - 10,
               logger,
               logFilePrefix ? `${logFilePrefix}_worker_${job.id}.log` : undefined,
-              shells,
             );
             stagePromises.push(
               worker

@@ -44,7 +44,7 @@ export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerA
         startTimeMs: performance.now(),
         status: 'running',
       };
-      const newJobStates: JobState[] = action.stage.jobs.map((newJob, indexJob) => ({
+      const newJobStates: JobState[] = action.stage.internalJobs.map((newJob, indexJob) => ({
         id: `${action.stage.id}.${indexJob + 1}`,
         logs: [],
         name: newJob.name,

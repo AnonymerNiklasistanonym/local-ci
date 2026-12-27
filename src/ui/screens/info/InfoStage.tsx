@@ -1,33 +1,35 @@
 import { Badge } from '@inkjs/ui';
 import { Box, Text } from 'ink';
+import { useTranslation } from 'react-i18next';
 
-import type { Stage } from '#local-ci/core/config/pipeline/stage/stage.js';
-import type { Preset } from '#local-ci/core/config/preset/preset.js';
+import type { InternalStage } from '#local-ci/core/config/pipeline/pipeline.js';
 
 import { InfoJob } from './InfoJob.js';
 
 interface InfoStageProps {
-  indexStage: number;
-  stage: Stage;
-  preset?: Preset;
+  stage: InternalStage;
+  verbose?: boolean;
 }
 
-export const InfoStage = ({ indexStage, preset, stage }: InfoStageProps) => {
+export const InfoStage = ({ stage, verbose = false }: InfoStageProps) => {
+  const { t } = useTranslation();
+
+  const { id, name, optional, labels, internalJobs } = stage;
+
   return (
     <Box flexDirection="column">
       <Box flexDirection="row" gap={1}>
         <Text>
-          #{indexStage} {stage.name ?? 'Stage'}
+          #{id} {name ?? t('info-stage')}
         </Text>
-        {stage.optional ? <Badge color={'yellow'}>disabled by default</Badge> : ''}
-        {stage.labels?.map((label, l) => (
+        {optional ? <Badge color={'yellow'}>{t('info-disabled-by-default')}</Badge> : ''}
+        {labels?.map((label, l) => (
           <Badge key={l} color={'magenta'}>
             <Text>:{label}</Text>
           </Badge>
         ))}
       </Box>
-      {stage.jobs.length > 0 &&
-        stage.jobs.map((job, j) => <InfoJob key={j} indexStage={indexStage} indexJob={j} job={job} preset={preset} />)}
+      {internalJobs.length > 0 && internalJobs.map((job, j) => <InfoJob key={j} job={job} verbose={verbose} />)}
     </Box>
   );
 };

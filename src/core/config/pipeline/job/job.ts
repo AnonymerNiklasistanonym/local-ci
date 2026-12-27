@@ -43,16 +43,4 @@ export const JobT = Type.Object(
   },
 );
 export type Job = Static<typeof JobT>;
-
-export const InternalJobT = Type.Intersect([
-  JobT,
-  Type.Object({
-    id: Type.String({ description: 'Internal pipeline ID for this job' }),
-    stageId: Type.String({
-      description: 'Internal pipeline ID for this jobs stage',
-    }),
-  }),
-]);
-
-export type InternalJob = Static<typeof InternalJobT>;
 //#endregion

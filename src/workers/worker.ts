@@ -8,8 +8,6 @@ import { parentPort, threadId, workerData } from 'worker_threads';
 
 import { stamp } from 'liepoch';
 
-import { resolveShell } from '#local-ci/core/config/shellResolver.js';
-
 import type { WorkerData } from './data.js';
 import type {
   CommandOutputMessage,
@@ -25,7 +23,7 @@ import type {
 } from './messages.js';
 
 // Get data with which the worker is started
-const { allowedToFail, columns, commands, cwd, jobId, logFile, shells, spawnLockBuffer } = workerData as WorkerData;
+const { allowedToFail, columns, internalCommands, jobId, logFile, spawnLockBuffer } = workerData as WorkerData;
 
 /** On Windows lock spawn calls so they do not depend on each other for some reason */
 const spawnLock = spawnLockBuffer ? new Int32Array(spawnLockBuffer) : undefined;
@@ -51,9 +49,6 @@ const send = async (msg: WorkerMessage): Promise<WorkerLog> => {
   parentPort!.postMessage(msg, {});
   return msg.log;
 };
-
-const getJobProgress = <T>(index: number, elements: T | T[]) =>
-  (index / (Array.isArray(elements) ? elements : [elements]).length) * 100;
 
 const logs: WorkerLog[] = [];
 
@@ -82,57 +77,34 @@ const main = async (): Promise<number> => {
   try {
     let indexCommand = 0;
     let finalExitCode: number | null = 0;
-    const commandList = Array.isArray(commands) ? commands : [commands];
-    for (const command of commandList) {
+    for (const { command, cwd, shell } of internalCommands) {
       let currentExitCode: number | null = 0;
       indexCommand++;
 
       let file: string;
       let args: string[];
-      let shell: boolean;
+      const shellExecution = typeof command === 'string';
 
       const startedAtCommand = performance.now();
 
-      const parsedCommand =
-        typeof command === 'string' || Array.isArray(command) ? command : 'run' in command ? command.run : undefined;
-      // TODO use shell
-      // const _parsedShell = typeof command !== 'string' && 'shell' in command ? command.shell : undefined;
-
-      const shellKind =
-        typeof command === 'object' && command !== null && 'shell' in command ? command.shell : 'default';
-      const foundShell = resolveShell(shells, shellKind);
-      const { file: fileShell, flag: flagShell, args: argsShell } = foundShell || { file: '<internal_error>' };
-
-      if (typeof parsedCommand === 'string') {
-        if (shellKind === 'default') {
-          file = parsedCommand;
+      if (typeof command === 'string') {
+        // e.g. 'npm install'
+        if (shell === undefined || shell?.name === 'default') {
+          file = command;
           args = [];
-          // Pass the whole string, let the shell parse it
-          shell = true;
-        } else if (foundShell) {
-          // Select a custom shell
-          file = fileShell;
-          args = [...(argsShell || []), ...(flagShell ? [flagShell] : []), parsedCommand];
-          // switch to argv mode: already split, no shell
-          shell = false;
         } else {
-          throw Error(`Unable to find shell ${shellKind}`);
+          // Select a custom shell
+          file = shell.file;
+          args = [...(shell.args || []), ...(shell.flag ? [shell.flag] : []), command];
         }
-      } else if (Array.isArray(parsedCommand)) {
-        [file, ...args] = parsedCommand;
-
-        if (shellKind === 'default') {
-          [file, ...args] = parsedCommand;
-          // argv mode: already split, no shell
-          shell = false;
-        } else if (foundShell) {
-          // Select a custom shell
-          file = fileShell;
-          args = [...(argsShell || []), ...(flagShell ? [flagShell] : []), ...parsedCommand];
-          // switch to argv mode: already split, no shell
-          shell = false;
+      } else if (Array.isArray(command)) {
+        // e.g. ['npm', 'install']
+        if (shell === undefined || shell?.name === 'default') {
+          [file, ...args] = command;
         } else {
-          throw Error(`Unable to find shell ${shellKind}`);
+          // Select a custom shell
+          file = shell.file;
+          args = [...(shell.args || []), ...(shell.flag ? [shell.flag] : []), ...command];
         }
       } else {
         throw Error("Command can't be parsed");
@@ -157,20 +129,13 @@ const main = async (): Promise<number> => {
             'start:command',
             {
               args,
-              commands: commandList.length,
+              commands: internalCommands.length,
               commandsIndex: indexCommand,
-              customShell: foundShell
-                ? {
-                    args: argsShell,
-                    file: fileShell,
-                    flag: flagShell,
-                    name: shellKind,
-                  }
-                : undefined,
+              customShell: shell,
               env,
               file,
-              parsedCommand: typeof parsedCommand === 'string' ? parsedCommand : parsedCommand.join(' '),
-              shell,
+              parsedCommand: typeof command === 'string' ? command : command.join(' '),
+              shell: shellExecution,
             },
           ],
           type: 'start:command',
@@ -185,7 +150,7 @@ const main = async (): Promise<number> => {
        */
       const stdio: StdioOptions = ['ignore', 'pipe', 'pipe'] as const;
 
-      await log('spawn command', { args, cwd, file, shell, shellKind });
+      await log('spawn command', { args, customShell: shell, cwd, file, shell });
       currentExitCode = await new Promise<number>((resolve) => {
         let child;
 
@@ -200,7 +165,7 @@ const main = async (): Promise<number> => {
             child = spawn(file, args, {
               cwd,
               env,
-              shell,
+              shell: shellExecution,
               stdio,
             });
           } finally {
@@ -213,7 +178,7 @@ const main = async (): Promise<number> => {
           child = spawn(file, args, {
             cwd,
             env,
-            shell,
+            shell: shellExecution,
             stdio,
           });
         }
@@ -265,7 +230,7 @@ const main = async (): Promise<number> => {
                 {
                   allowedToFail,
                   exitCodeCommand: code ?? 0,
-                  progress: getJobProgress(indexCommand, parsedCommand),
+                  progress: (indexCommand / internalCommands.length) * 100,
                   timeMsCommand: performance.now() - startedAtCommand,
                 },
               ],

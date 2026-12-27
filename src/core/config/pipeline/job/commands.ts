@@ -5,14 +5,14 @@ export const RawCommandT = Type.Union(
   [
     Type.Array(
       Type.String({
-        description: 'Commands that should be run in order after each other',
+        description: 'Command that should be run without shell interpretation',
       }),
       {
         minItems: 1,
       },
     ),
     Type.String({
-      description: 'Commands that should be run in order after each other',
+      description: 'Command that should be run using the shell',
     }),
   ],
   {
@@ -73,7 +73,7 @@ export const CommandsT = Type.Union(
 export type Commands = Static<typeof CommandsT>;
 //#endregion
 
-//#region Commands Object
+//#region Platform Commands
 export const PlatformCommandsT = Type.Union(
   [
     CommandsT,
@@ -96,4 +96,29 @@ export const PlatformCommandsT = Type.Union(
   },
 );
 export type PlatformCommands = Static<typeof PlatformCommandsT>;
+//#endregion
+
+//#region Internal Command
+export const InternalCommandT = Type.Object(
+  {
+    command: Type.Union([Type.Array(Type.String()), Type.String()]),
+    cwd: Type.Optional(Type.String()),
+    shell: Type.Optional(
+      Type.Object({
+        args: Type.Optional(
+          Type.Array(Type.String(), {
+            description: 'Arguments that will be prepended to the actual commands',
+          }),
+        ),
+        file: Type.String(),
+        flag: Type.Optional(Type.String()),
+        name: Type.String(),
+      }),
+    ),
+  },
+  {
+    title: 'Internal Command',
+  },
+);
+export type InternalCommand = Static<typeof InternalCommandT>;
 //#endregion
