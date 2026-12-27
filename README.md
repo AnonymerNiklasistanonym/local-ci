@@ -29,10 +29,10 @@ One of the reasons why this was created is that Powershell is horrible at runnin
 >   - [ ] Switch preset while running (navigate to preset selection)
 > - [x] Investigate and fix windows blocking worker threads
 > - [x] Implement selecting a shell like cmd, powershell
->   - [ ] Allow presets to customize shells
+>   - [x] Allow presets to customize shells
 > - [x] Implement variable substitution
-> - [ ] Switch interactive mode while running with `i` (add current value to instructions)
-> - [ ] Move shell resolver to convert step so the worker does not need to do it
+> - [x] Switch interactive mode while running with `i` (add current value to instructions)
+> - [x] Move shell resolver to convert step so the worker does not need to do it
 
 ```
 Usage: @anonymerniklasistanonym/local-ci [options] [mode]
@@ -46,13 +46,13 @@ Options:
   -V, --version                output the version number
   -f, --fullscreen             render in fullscreen (clears screen on exit) (default: false)
   -i, --interactive [when]     do not close the program if the pipeline has finished (choices:
-                               "error", "warning", default: false)
+                               "warning", "fail", "error", default: false)
   -t, --timestamps             show timestamps in logs (default: false)
   -p, --preset <preset>        select a preset from the local-ci config (default: "default")
   -v, --verbose                show extra info (default: false)
   --log-level-console <level>  set a custom log level for the console logger (set to silent during
                                fullscreen) (choices: "trace", "debug", "info", "warn", "error",
-                               "fatal", default: "warn")
+                               "fatal", default: "fatal")
   --log-level-file <level>     set a custom log level for the file logger (only enabled if a log
                                directory is given) (choices: "trace", "debug", "info", "warn",
                                "error", "fatal", default: "debug")
