@@ -57,7 +57,7 @@ export function InfoView({ config, logger, renderAsString, presetName, ...other 
       </Box>
 
       {/* The selected preset */}
-      <InfoPreset preset={preset} />
+      <InfoPreset preset={preset} verbose={other.verbose} />
 
       {/* The current stages */}
       {pipeline.internalStages.map((stage, i) => (

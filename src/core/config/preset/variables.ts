@@ -1,12 +1,12 @@
 import { type Static, Type } from 'typebox';
 
 //#region Variable
-export const VariableValueT = Type.Union([Type.Array(Type.String()), Type.String()], {
+const VariableValueT = Type.Union([Type.Array(Type.String()), Type.String()], {
   title: 'Variable Value',
 });
-export type VariableValue = Static<typeof VariableValueT>;
+//export type VariableValue = Static<typeof VariableValueT>;
 
-export const VariableObjectT = Type.Object(
+const VariableObjectT = Type.Object(
   {
     description: Type.Optional(Type.String()),
     value: VariableValueT,
@@ -16,7 +16,7 @@ export const VariableObjectT = Type.Object(
     title: 'Variable Object',
   },
 );
-export type VariableObject = Static<typeof VariableObjectT>;
+//export type VariableObject = Static<typeof VariableObjectT>;
 
 export const VariableT = Type.Union([VariableValueT, VariableObjectT], {
   title: 'Variable',

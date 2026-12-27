@@ -4,7 +4,7 @@ import { ShellsT } from './shells.js';
 import { VariablesT } from './variables.js';
 
 //#region Only
-export const OnlyT = Type.Array(
+const OnlyT = Type.Array(
   Type.String({
     description: 'Stage, :Job or #Label that should be run without anything else',
   }),
@@ -14,11 +14,11 @@ export const OnlyT = Type.Array(
     title: 'Only',
   },
 );
-export type Only = Static<typeof OnlyT>;
+//export type Only = Static<typeof OnlyT>;
 //#endregion
 
 //#region Skip
-export const SkipT = Type.Array(
+const SkipT = Type.Array(
   Type.String({
     description: 'Stage, :Job or #Label that should be skipped',
   }),
@@ -28,11 +28,11 @@ export const SkipT = Type.Array(
     title: 'Skip',
   },
 );
-export type Skip = Static<typeof SkipT>;
+//export type Skip = Static<typeof SkipT>;
 //#endregion
 
 //#region Also
-export const AlsoT = Type.Array(
+const AlsoT = Type.Array(
   Type.String({
     description: 'Stage, :Job or #Label that should be run additionally to everything that is currently selected',
   }),
@@ -42,11 +42,11 @@ export const AlsoT = Type.Array(
     title: 'Skip',
   },
 );
-export type Also = Static<typeof AlsoT>;
+//export type Also = Static<typeof AlsoT>;
 //#endregion
 
 //#region PipelineFilter
-export const PipelineFilterT = Type.Object(
+const PipelineFilterT = Type.Object(
   {
     also: Type.Optional(AlsoT),
     only: Type.Optional(OnlyT),
@@ -56,7 +56,7 @@ export const PipelineFilterT = Type.Object(
     title: 'Pipeline Filter',
   },
 );
-export type PipelineFilter = Static<typeof PipelineFilterT>;
+//export type PipelineFilter = Static<typeof PipelineFilterT>;
 //#endregion
 
 //#region Preset
