@@ -1,23 +1,19 @@
-import { stripVTControlCharacters } from 'node:util';
-
 import { ProgressBar, ThemeProvider } from '@inkjs/ui';
-import clipboardy from 'clipboardy';
 import { Box, Text, renderToString, useApp, useBoxMetrics, useInput, useWindowSize } from 'ink';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
-import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
-import { humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
+import { Line } from '#local-ci/ui/components/Line.js';
 import { ManualExit } from '#local-ci/ui/components/ManualExit.js';
 import { statusColor } from '#local-ci/ui/constants/status.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import { progressBarTheme } from '#local-ci/ui/theme/index.js';
-import type { JobState } from '#local-ci/workers/states.js';
 
 import { Instructions } from './components/Instructions.js';
-import { createJobStateDisplayName, createJobStateInfo } from './helper/state.js';
+import { copyLogs } from './helper/copyLogs.js';
+import { createJobStateDisplayName } from './helper/state.js';
 import { RunJobDetails } from './RunJobDetails.js';
 import { RunJobLog } from './RunJobLog.js';
 import { RunPipelineStatus } from './RunPipelineStatus.js';
@@ -26,41 +22,6 @@ import { usePipeline } from './usePipeline.js';
 interface RunViewProps extends GenericViewProps {
   renderAsString?: boolean;
 }
-
-const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true, verbose = false) => {
-  clipboardy.writeSync(
-    [
-      `${createJobStateDisplayName(jobStage)} [${createJobStateInfo(jobStage, true).join(', ')}]`,
-      ...jobStage.logs.map((log) => {
-        const [timestamp, type, message] = log;
-        const timestampString = showTimestamps && timestamp ? `[${humanTimestamp(timestamp)}] ` : '';
-        const renderedMessage = (): string => {
-          switch (type) {
-            case 'start:worker':
-              return `<START: using thread ${message.threadId}>`;
-            case 'abort':
-              return `<ABORT: ${message.reason}>`;
-            case 'error':
-              return `<ERROR: ${message.errorMessage}>`;
-            case 'exit:worker':
-              return `<EXIT: ${message.exitCode} | ${humanTimeDuration(message.timeMsWorker)}>`;
-            case 'start:command':
-              return `$ ${message.parsedCommand}`;
-            case 'stdout':
-            case 'stderr':
-              const updatedMessage = stripAnsiSymbols ? stripVTControlCharacters(message) : message;
-              return updatedMessage.trimEnd();
-            case 'exit:command':
-              return `<EXIT_COMMAND: ${message.exitCodeCommand} | ${humanTimeDuration(message.timeMsCommand)}>`;
-            case 'exit:commands':
-              return `<EXIT_COMMANDS: ${message.exitCodeCommands} | ${humanTimeDuration(message.timeMsCommands)}>`;
-          }
-        };
-        return `${timestampString}${renderedMessage()}${verbose ? ` ${JSON.stringify(log)}` : ''}`;
-      }),
-    ].join('\n'),
-  );
-};
 
 export function RunView({
   config,
@@ -73,7 +34,7 @@ export function RunView({
 }: RunViewProps) {
   const { columns } = useWindowSize();
   const { t } = useTranslation();
-  const { pipelineState, stageStates, jobStates, reset } = usePipeline({
+  const { jobStates, pipelineState, progress, stageStates, reset } = usePipeline({
     logFilePrefix,
     logger,
     shells: (config.presets && presetName in config.presets && config.presets[presetName].shells) || undefined,
@@ -97,21 +58,6 @@ export function RunView({
 
   const verbose = useSettingsStore((s) => s.verbose);
 
-  const overallProgress = useMemo(() => {
-    if (jobStates.length === 0) return 0;
-    const currentJobProgress =
-      jobStates.map((job) => job.progress).reduce((sum, curr) => sum + curr) / jobStates.length;
-    const currentStageProgress =
-      stageStates.map((stage) => stage.progress).reduce((sum, curr) => sum + curr) / stageStates.length;
-    if (currentStageProgress === 100) {
-      return currentStageProgress;
-    }
-    return (
-      (currentJobProgress + stageStates.filter((stage) => stage.progress === 100).length * 100) /
-      config.pipeline.stages.length
-    );
-  }, [config.pipeline.stages, jobStates, stageStates]);
-
   const additionalOutput = useCallback(
     () =>
       renderToString(
@@ -122,9 +68,9 @@ export function RunView({
             .toSorted((a, b) => a.id.localeCompare(b.id))
             .map((job) => (
               <Box key={job.id} flexDirection="column">
-                <Text dimColor>{'─'.repeat(columns)}</Text>
+                <Line />
                 <Text color={statusColor[job.status]}>{createJobStateDisplayName(job)}</Text>
-                <Text dimColor>{'─'.repeat(columns)}</Text>
+                <Line />
                 {job.logs.map((log, i) => (
                   <RunJobLog key={i} log={log} />
                 ))}
@@ -136,7 +82,7 @@ export function RunView({
         </>,
         { columns: process.stdout.columns },
       ),
-    [columns, fullscreen, jobStates, stageStates],
+    [fullscreen, jobStates, stageStates],
   );
 
   const exitView = useCallback(() => {
@@ -294,6 +240,14 @@ export function RunView({
           return;
         }
         exitView();
+        break;
+      case 'warning':
+        if (interactiveState === true || interactiveState === 'warning') {
+          logger.info({ interactive: interactiveState, pipelineState }, 'do not exit interactive mode');
+          return;
+        }
+        exitView();
+        break;
       case 'fail':
         if (interactiveState === true || interactiveState === 'warning' || interactiveState === 'fail') {
           logger.info({ interactive: interactiveState, pipelineState }, 'do not exit interactive mode');
@@ -313,13 +267,6 @@ export function RunView({
         }
         exitView();
         break;
-      case 'warning':
-        if (interactiveState === true || interactiveState === 'warning') {
-          logger.info({ interactive: interactiveState, pipelineState }, 'do not exit interactive mode');
-          return;
-        }
-        exitView();
-        break;
     }
   }, [exitView, interactiveState, logger, pipelineState]);
 
@@ -331,7 +278,7 @@ export function RunView({
         {showProgressBar && (
           <Box width={columns}>
             <ThemeProvider theme={progressBarTheme}>
-              <ProgressBar value={overallProgress} />
+              <ProgressBar value={progress} />
             </ThemeProvider>
           </Box>
         )}

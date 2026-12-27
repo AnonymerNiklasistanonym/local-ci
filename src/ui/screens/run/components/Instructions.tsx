@@ -1,8 +1,9 @@
-import { Box, Text, useWindowSize } from 'ink';
+import { Box, Text } from 'ink';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CommandOptions } from '#local-ci/cli/index.js';
+import { Line } from '#local-ci/ui/components/Line.js';
 import type { PipelineState } from '#local-ci/workers/states.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
@@ -21,7 +22,6 @@ function InteractiveToString({ interactive }: InstructionsProps) {
 }
 
 export function Instructions({ interactive, pipelineState }: InstructionsProps) {
-  const { columns } = useWindowSize();
   const { t } = useTranslation();
 
   const instructions = [
@@ -58,7 +58,7 @@ export function Instructions({ interactive, pipelineState }: InstructionsProps) 
 
   return (
     <Box flexDirection="column">
-      <Text dimColor>{'─'.repeat(columns)}</Text>
+      <Line />
       <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
         {instructions}
       </Box>

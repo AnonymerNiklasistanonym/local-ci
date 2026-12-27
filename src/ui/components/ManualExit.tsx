@@ -1,9 +1,11 @@
 import { Badge } from '@inkjs/ui';
-import { Box, Text, useWindowSize } from 'ink';
+import { Box, Text } from 'ink';
 import { useTranslation } from 'react-i18next';
 
 import { colors } from '#local-ci/ui/theme/index.js';
 import type { PipelineState } from '#local-ci/workers/states.js';
+
+import { Line } from './Line.js';
 
 interface ManualExitProps {
   exitCode: number;
@@ -13,10 +15,10 @@ interface ManualExitProps {
 
 export const ManualExit = ({ exitCode, message, pipelineState }: ManualExitProps) => {
   const { t } = useTranslation();
-  const { columns } = useWindowSize();
+
   return (
     <Box flexDirection="column">
-      <Text dimColor>{'─'.repeat(columns)}</Text>
+      <Line />
       <Box flexDirection="row" columnGap={1}>
         <Badge color={'yellow'}>{message}</Badge>
         <Text>→</Text>

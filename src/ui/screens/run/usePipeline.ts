@@ -2,7 +2,7 @@ import type { Worker } from 'worker_threads';
 
 import { useWindowSize } from 'ink';
 import type { Logger } from 'pino';
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import type { InternalStage } from '#local-ci/core/config/pipeline/pipeline.js';
 import type { Shells } from '#local-ci/core/config/preset/shells.js';
@@ -147,9 +147,25 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
     setRunId((prev) => prev + 1);
   }, [dispatchPipelineStateNext]);
 
+  const progress = useMemo(() => {
+    if (stages.length === 0 || pipelineState.stageStates.length === 0) return 0;
+
+    const avgJobProgress =
+      pipelineState.jobStates.length === 0
+        ? 0
+        : pipelineState.jobStates.reduce((sum, j) => sum + j.progress, 0) / pipelineState.jobStates.length;
+
+    const completedStageCount = pipelineState.stageStates.filter((s) => s.progress === 100).length;
+    const activeStageCount = pipelineState.stageStates.length - completedStageCount;
+
+    const total = completedStageCount * 100 + activeStageCount * avgJobProgress;
+    return Math.min(100, total / stages.length);
+  }, [stages.length, pipelineState.jobStates, pipelineState.stageStates]);
+
   return {
     jobStates: pipelineState.jobStates,
     pipelineState: pipelineState.pipelineState,
+    progress,
     reset,
     stageStates: pipelineState.stageStates,
   };
