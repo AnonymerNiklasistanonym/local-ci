@@ -21,10 +21,10 @@ export const InfoJob = ({ job, verbose = false }: InfoJobProps) => {
           #{job.id} {name ?? t('info-job')}
         </Text>
         {optional && <Badge color={'yellow'}>{t('info-disabled-by-default')}</Badge>}
-        {allowedToFail === true && <Badge color={'yellow'}>{t('info-allowed-to-fail')}</Badge>}
+        {allowedToFail === true && <Badge color={'yellow'}>{t('generic.allowed-to-fail')}</Badge>}
         {allowedToFail === 'subcommands' && (
           <Badge color={'yellow'}>
-            {t('info-allowed-to-fail')}: {allowedToFail}
+            {t('generic.allowed-to-fail')}: {allowedToFail}
           </Badge>
         )}
         {labels?.map((label, l) => (

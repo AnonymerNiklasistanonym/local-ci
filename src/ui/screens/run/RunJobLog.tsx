@@ -36,9 +36,9 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
     type === 'start:worker' ? (
       <>
         <Badge color="gray">{t('logs-start-thread', { thread: message.threadId })}</Badge>
-        {message.allowedToFail === true && <Badge color="yellow">{t('logs-allowed-to-fail')}</Badge>}
+        {message.allowedToFail === true && <Badge color="yellow">{t('generic.allowed-to-fail')}</Badge>}
         {message.allowedToFail === 'subcommands' && (
-          <Badge color="yellow">{t('logs-allowed-to-fail-subcommands')}</Badge>
+          <Badge color="yellow">{t('generic.allowed-to-fail-subcommands')}</Badge>
         )}
       </>
     ) : type === 'start:command' ? (

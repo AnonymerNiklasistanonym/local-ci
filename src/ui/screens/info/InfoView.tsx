@@ -1,6 +1,7 @@
 import { Badge } from '@inkjs/ui';
 import { Box, Text, renderToString, useApp } from 'ink';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
@@ -14,6 +15,7 @@ interface InfoViewProps extends GenericViewProps {
 
 export function InfoView({ config, logger, renderAsString, presetName, ...other }: InfoViewProps) {
   const { exit } = useApp();
+  const { t } = useTranslation();
 
   const { displayName, pipeline, preset } = config;
 
@@ -48,7 +50,7 @@ export function InfoView({ config, logger, renderAsString, presetName, ...other 
       {/* Legend */}
       <Box columnGap={1}>
         <Text bold dimColor>
-          Legend:
+          {t('legend-info-title')}
         </Text>
         <Badge color={'yellow'}>Property</Badge>
         <Badge color={'magenta'}>:Label</Badge>
