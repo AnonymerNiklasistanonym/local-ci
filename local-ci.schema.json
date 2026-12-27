@@ -874,7 +874,7 @@
     "presets": {
       "type": "object",
       "patternProperties": {
-        "^.*$": {
+        "^[\\s\\S]*$": {
           "allOf": [
             {
               "type": "object",
@@ -918,7 +918,7 @@
                 "shells": {
                   "type": "object",
                   "patternProperties": {
-                    "^.*$": {
+                    "^[\\s\\S]*$": {
                       "type": "object",
                       "required": ["file"],
                       "properties": {
@@ -947,7 +947,7 @@
                 "variables": {
                   "type": "object",
                   "patternProperties": {
-                    "^.*$": {
+                    "^[\\s\\S]*$": {
                       "anyOf": [
                         {
                           "anyOf": [

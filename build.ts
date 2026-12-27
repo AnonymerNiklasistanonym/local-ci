@@ -1,3 +1,4 @@
+// fallow-ignore-file unused-file
 import { bunPluginPino } from 'bun-plugin-pino';
 import type { PluginBuild } from 'esbuild';
 

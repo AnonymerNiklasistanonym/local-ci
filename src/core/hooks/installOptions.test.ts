@@ -4,7 +4,8 @@ import { access, readFile } from 'fs/promises';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { getHooksDir } from './git.js';
-import { generateGitHook, getHookInstallOptions } from './install.js';
+import { generateGitHook } from './install.js';
+import { getHookInstallOptions } from './installOptions.js';
 
 //#region Automatic mocking
 // Traverse and replace all exports of the module

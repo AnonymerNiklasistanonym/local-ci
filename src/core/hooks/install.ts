@@ -1,43 +1,15 @@
-import { access, chmod, constants, readFile, writeFile } from 'fs/promises';
+import { chmod, readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
 
 import pkg from '#root/package.json' with { type: 'json' };
 
 import { getHooksDir } from './git.js';
+import type { InstallHookOption } from './installOptions.js';
 
 const GIT_HOOK_MARKER_BEGIN = `# local-ci:v${pkg.version}:begin`;
 const GIT_HOOK_MARKER_END = `# local-ci:v${pkg.version}:end`;
 export const GIT_HOOK_BLOCK =
   /^[^\S\r\n]*#\s+local-ci:v(?<version>[^\s:]+):begin[^\S\r\n]*\r?\n(?<body>[\s\S]*?)^\s*#\s+local-ci:v\k<version>:end[^\S\r\n]*(?:\r?\n|$)$/gm;
-
-export type InstallHookOption = 'append' | 'create' | 'overwrite' | 'update';
-
-export const getHookInstallOptions = async (name: string): Promise<InstallHookOption[]> => {
-  const hooksDir = await getHooksDir();
-  const filePath = join(hooksDir, name);
-  const installOptions: InstallHookOption[] = [];
-
-  try {
-    await access(filePath, constants.F_OK);
-    installOptions.push('append');
-    installOptions.push('overwrite');
-  } catch {
-    installOptions.push('create');
-  }
-
-  try {
-    // Check if markers can be found
-    const contents = await readFile(join(hooksDir, name), 'utf8');
-    GIT_HOOK_BLOCK.lastIndex = 0;
-    if (GIT_HOOK_BLOCK.test(contents)) {
-      installOptions.push('update');
-    }
-  } catch {
-    // Nothing
-  }
-
-  return installOptions;
-};
 
 export const generateGitHook = (
   command: string,

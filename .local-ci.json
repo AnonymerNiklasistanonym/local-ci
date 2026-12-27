@@ -85,6 +85,10 @@
             "commands": [["npm", "run", "fallow"]]
           },
           {
+            "name": "fallow:audit",
+            "commands": [["npm", "run", "fallow:audit"]]
+          },
+          {
             "name": "typecheck",
             "commands": [["npm", "run", "typecheck"]]
           },

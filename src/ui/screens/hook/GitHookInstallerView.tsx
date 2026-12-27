@@ -3,7 +3,8 @@ import { Box, renderToString, Text, useApp } from 'ink';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
-import { getHookInstallOptions, installHook, type InstallHookOption } from '#local-ci/core/hooks/install.js';
+import { installHook } from '#local-ci/core/hooks/install.js';
+import { getHookInstallOptions, type InstallHookOption } from '#local-ci/core/hooks/installOptions.js';
 import { PRODUCTION } from '#local-ci/env.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
 
