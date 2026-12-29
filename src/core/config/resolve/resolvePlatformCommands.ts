@@ -40,7 +40,7 @@ const resolveRawOrShellCommand = (
     // e.g. 'npm install' (single command interpreted by shell executor)
     return {
       ...internalCommandsData,
-      command: [resolveVariablesInString(command, resolveFunc)],
+      command: resolveVariablesInString(command, resolveFunc),
     };
   }
 
