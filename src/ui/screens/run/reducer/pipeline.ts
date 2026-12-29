@@ -94,4 +94,5 @@ export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerA
     case 'reset':
       return pipelineReducerInitialState;
   }
+  throw Error('Not yet implemented');
 };

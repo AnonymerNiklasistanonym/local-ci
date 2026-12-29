@@ -1,7 +1,7 @@
 import { constants } from 'fs';
 import { access, readFile } from 'fs/promises';
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 
 import { getHooksDir } from './git.js';
 import { generateGitHook } from './install.js';
@@ -32,7 +32,6 @@ const mockedGetHooksDir = vi.mocked(getHooksDir);
 
 describe('getHookInstallOptions', () => {
   const hooksDir = '/fake/hooks';
-  const defaultHookName = 'pre-commit';
 
   beforeEach(() => {
     // Reset call history of all mocks
@@ -71,13 +70,7 @@ describe('getHookInstallOptions', () => {
       },
     ])(
       'should return $expected when $info',
-      async ({
-        fileAccess = 'resolve',
-        fileAccessRead = 'resolve',
-        fileContent,
-        hookName = defaultHookName,
-        expected,
-      }) => {
+      async ({ fileAccess = 'resolve', fileAccessRead = 'resolve', fileContent, hookName, expected }) => {
         if (fileAccess === 'reject') {
           mockedAccess.mockRejectedValue(new Error('ENOENT'));
         } else {

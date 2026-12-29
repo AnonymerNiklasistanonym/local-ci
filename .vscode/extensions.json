@@ -3,9 +3,7 @@
     // Development
     // > Dependency Managment
     "pflannery.vscode-versionlens",
-    // > Testing
-    "vitest.explorer",
     // > Tools
-    "oxc.oxc-vscode"
+    "VoidZero.vite-plus-extension-pack"
   ]
 }

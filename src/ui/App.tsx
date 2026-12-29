@@ -8,7 +8,6 @@ import type { CommandOptions, CommandReturnValue, Mode } from '#local-ci/cli/ind
 import type { InternalConfig } from '#local-ci/core/config/index.js';
 import { readConfigFile } from '#local-ci/core/config/readConfigFile.js';
 import { updateConfig } from '#local-ci/core/config/update/updateConfig.js';
-import { name } from '#local-ci/core/info/index.js';
 import { SUPPORTED_LANGUAGES } from '#local-ci/i18n/index.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
@@ -35,7 +34,7 @@ export interface GenericViewProps {
   verbose?: boolean;
 }
 
-export function App({ mode, config: configFile = `.${name}.json`, logger, only, also, skip, ...other }: AppProps) {
+export function App({ mode, config: configFile, logger, only, also, skip, ...other }: AppProps) {
   const { i18n } = useTranslation();
   const { exit } = useApp();
   const [error, setError] = useState<Error | undefined>();
@@ -52,6 +51,7 @@ export function App({ mode, config: configFile = `.${name}.json`, logger, only, 
 
     // Undocumented: Switch through supported languages
     if (input === 'z') {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       const currentIndex = SUPPORTED_LANGUAGES.indexOf(i18n.language as (typeof SUPPORTED_LANGUAGES)[number]);
       const nextLanguage = SUPPORTED_LANGUAGES[(currentIndex + 1) % SUPPORTED_LANGUAGES.length];
 

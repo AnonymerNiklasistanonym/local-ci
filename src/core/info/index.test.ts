@@ -1,4 +1,4 @@
-import { vi, beforeEach, describe, expect, it } from 'vitest';
+import { vi, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 describe('name', () => {
   beforeEach(() => {

@@ -86,6 +86,7 @@ export function RunView({
   );
 
   const exitView = useCallback(() => {
+    // oxlint-disable-next-line typescript/switch-exhaustiveness-check
     switch (pipelineState) {
       case 'success':
       case 'warning':
@@ -215,6 +216,7 @@ export function RunView({
   useEffect(() => {
     // If no job was selected and the pipeline has failed automatically select the first failed job
     if (pipelineState && interactiveState && activeJobTracker === undefined) {
+      // oxlint-disable-next-line typescript/switch-exhaustiveness-check
       switch (pipelineState) {
         case 'warning':
         case 'error':
@@ -233,6 +235,7 @@ export function RunView({
 
   useEffect(() => {
     // Exit if pipeline has finished and interactive does not prevent it
+    // oxlint-disable-next-line typescript/switch-exhaustiveness-check
     switch (pipelineState) {
       case 'success':
         if (interactiveState === true) {

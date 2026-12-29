@@ -7,7 +7,7 @@ import pkg from '#root/package.json' with { type: 'json' };
 
 import { handleCliArgs } from './handleCliArgs.js';
 
-export const MODES = ['info', 'run', 'hooks'] as const;
+export const MODES = ['init', 'info', 'run', 'hooks'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface CommandOptionsFilter {

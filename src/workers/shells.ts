@@ -1,7 +1,7 @@
 import type { Shell } from '#local-ci/core/config/preset/shells.js';
 
 /** A list of default shells */
-export const SHELLS: Record<string | 'default', Shell> = {
+export const SHELLS: Record<string, Shell> = {
   bash: { file: 'bash', flag: '-c' },
   node: { file: 'node', flag: '-e' },
   // Windows

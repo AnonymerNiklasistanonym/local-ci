@@ -58,7 +58,7 @@ export const installHook = async (
   switch (option) {
     case 'create':
     case 'overwrite':
-      writeFile(filePath, generateGitHook(fullCommand, true));
+      await writeFile(filePath, generateGitHook(fullCommand, true));
       await chmod(filePath, 0o755);
       return option === 'create' ? 'created' : 'overwritten';
     case 'update':
@@ -70,8 +70,10 @@ export const installHook = async (
       } else {
         newContent = content + '\n' + generateGitHook(fullCommand);
       }
-      writeFile(filePath, newContent);
+      await writeFile(filePath, newContent);
       await chmod(filePath, 0o755);
       return option === 'append' ? 'appended' : 'updated';
   }
+
+  throw Error('Not implemented');
 };

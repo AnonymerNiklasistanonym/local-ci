@@ -22,6 +22,7 @@ import { parseCommand } from './worker/parseCommand.js';
 import { spawnChildProcess } from './worker/spawnChildProcess.js';
 
 // Get data with which the worker is started
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const { allowedToFail, columns, internalCommands, jobId, logFile, spawnLockBuffer } = workerData as WorkerData;
 
 const log = async (tag: string, extra?: unknown): Promise<void> =>

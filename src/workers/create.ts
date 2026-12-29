@@ -53,7 +53,7 @@ export const createWorker = (
     const timer = setTimeout(() => {
       logger.debug({ job: workerData.jobId }, 'Grace period exceeded, terminate worker');
       workerAborted = true;
-      worker.terminate();
+      worker.terminate().catch((err) => logger.error(err));
     }, 2_000);
     timer.unref?.();
     worker.once('exit', () => {

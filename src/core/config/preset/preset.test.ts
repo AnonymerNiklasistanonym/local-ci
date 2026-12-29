@@ -1,4 +1,4 @@
-import { describe, it } from 'vitest';
+import { describe, it } from 'vite-plus/test';
 
 import { assertValid } from '../utils.test.js';
 import { PresetT, type Preset } from './preset.js';

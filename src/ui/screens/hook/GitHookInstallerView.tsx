@@ -2,7 +2,6 @@ import { MultiSelect, Select, type Option } from '@inkjs/ui';
 import { Box, renderToString, Text, useApp } from 'ink';
 import { useCallback, useEffect, useState } from 'react';
 
-import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import { installHook } from '#local-ci/core/hooks/install.js';
 import { getHookInstallOptions, type InstallHookOption } from '#local-ci/core/hooks/installOptions.js';
 import { PRODUCTION } from '#local-ci/env.js';
@@ -34,7 +33,7 @@ export const GitHookInstallerView = ({ configFile, fullscreen, logger }: GitHook
           additionalOutput: () =>
             renderToString(<Text>No git hook was selected</Text>, { columns: process.stdout.columns }),
           exitCode: 0,
-        } as CommandReturnValue);
+        });
       }
       setHooks(finalValues.map((name) => ({ active: false, name })));
       setCurrentState('install_hooks');
@@ -44,12 +43,12 @@ export const GitHookInstallerView = ({ configFile, fullscreen, logger }: GitHook
 
   /** Called when the user selected their preferred method of installing the hook */
   const onSubmitInstallHook = useCallback(
-    async (finalValue: string) => {
+    async (finalValue: InstallHookOption) => {
       logger.debug({ activeHook }, 'onSubmitInstallHook');
       if (!activeHook) return;
       const installed = await installHook(
         activeHook.name,
-        finalValue as InstallHookOption,
+        finalValue,
         PRODUCTION ? undefined : 'npm run dev --',
         fullscreen,
         configFile,
@@ -94,8 +93,8 @@ export const GitHookInstallerView = ({ configFile, fullscreen, logger }: GitHook
     // TODO Revisit later
     // oxlint-disable-next-line react/set-state-in-effect
     setActiveHookInstallOptions(undefined);
-    getHookInstallOptions(activeHook.name).then(setActiveHookInstallOptions);
-  }, [activeHook]);
+    getHookInstallOptions(activeHook.name).then(setActiveHookInstallOptions).catch(logger.error);
+  }, [activeHook, logger.error]);
 
   useEffect(() => {
     if (!activeHook) return;
@@ -120,7 +119,7 @@ export const GitHookInstallerView = ({ configFile, fullscreen, logger }: GitHook
   useEffect(() => {
     // Exit if all hooks are installed
     if (currentState !== 'installed_hooks') return;
-    exit({ exitCode: 0 } as CommandReturnValue);
+    exit({ exitCode: 0 });
   }, [currentState, exit]);
 
   return (
@@ -143,7 +142,10 @@ export const GitHookInstallerView = ({ configFile, fullscreen, logger }: GitHook
                 // Force Select remount per hook
                 key={activeHook.name}
                 options={activeHookInstallOptions.map<Option>((value) => ({ label: value, value }))}
-                onChange={onSubmitInstallHook}
+                onChange={(value) => {
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+                  onSubmitInstallHook(value as InstallHookOption).catch(logger.error);
+                }}
               />
             </Box>
           )}

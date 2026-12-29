@@ -21,30 +21,22 @@ jobs:
       matrix:
         bun-version:
           - 1.4.x
-        node-version:
-          - 26
         os:
           - ubuntu-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: voidzero-dev/setup-vp@v1
         with:
-          node-version: ${{ matrix.node-version }}
-          package-manager-cache: true
-      - run: npm ci
-      - run: npm run format:check
+          cache: true
+
+      - run: vp install
+      - run: vp check
         continue-on-error: true
-      - run: npm run lint:check
+      - run: vp run fallow
         continue-on-error: true
-      - run: npm run test:check
-        continue-on-error: true
-      - run: npm run fallow
-        continue-on-error: true
-      - run: npm run typecheck
-        continue-on-error: true
-      - run: npm run build
-      - run: npm run create:schema
+      - run: vp pack
+      - run: vp run create:schema
         continue-on-error: true
       - uses: oven-sh/setup-bun@v2
         with:

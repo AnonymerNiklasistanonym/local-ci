@@ -9,7 +9,7 @@ export const createJobStateInfo = (jobState: JobState, logs: boolean = false) =>
     infos.push(`${jobState.exitCode}`);
   }
   if (jobState.timeWorkerMs) {
-    infos.push(logs ? 'Total time: ' : '' + humanTimeDuration(jobState.timeWorkerMs));
+    infos.push(logs ? 'Total time: ' : humanTimeDuration(jobState.timeWorkerMs));
   } else if (logs && jobState.startTimeMs) {
     infos.push(`Time until now: ${humanTimeDuration(performance.now() - jobState.startTimeMs)}`);
   }

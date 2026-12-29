@@ -57,9 +57,11 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
     if (options.fullscreen) {
       const ink = withFullScreen(<App {...options} mode={mode} logger={logger} logFilePrefix={logFilePrefix} />);
       await ink.start();
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       result = (await ink.instance.waitUntilExit()) as CommandReturnValue;
     } else {
       const { waitUntilExit } = render(<App {...options} mode={mode} logger={logger} logFilePrefix={logFilePrefix} />);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       result = (await waitUntilExit()) as CommandReturnValue;
     }
 
@@ -74,6 +76,7 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
         if (options.verbose) {
           process.stderr.write('Additional output:\n');
         }
+        // oxlint-disable-next-line no-console
         console.log(result.additionalOutput());
       }
     }

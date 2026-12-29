@@ -36,6 +36,7 @@ export const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiS
             case 'exit:commands':
               return `<EXIT_COMMANDS: ${message.exitCodeCommands} | ${humanTimeDuration(message.timeMsCommands)}>`;
           }
+          throw Error('Not yet implemented');
         };
         return `${timestampString}${renderedMessage()}${verbose ? ` ${JSON.stringify(log)}` : ''}`;
       }),

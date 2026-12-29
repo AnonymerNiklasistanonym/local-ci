@@ -38,7 +38,7 @@ export function InstructionsTerminal({ activeJob, heightOffset }: InstructionsPr
         {heightOffset !== 0 && ` [${heightOffset}]`}
       </Text>
     ),
-  ].filter(Boolean) as ReactElement[];
+  ].filter((v): v is ReactElement => v !== undefined);
 
   return (
     <Box flexDirection="row" flexWrap="wrap" columnGap={3}>

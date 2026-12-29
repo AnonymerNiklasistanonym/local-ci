@@ -16,6 +16,9 @@ export interface ParseErrorExtended {
   content: string;
 }
 
+const isErrnoException = (err: unknown): err is NodeJS.ErrnoException =>
+  typeof err === 'object' && err !== null && 'code' in err;
+
 export const readConfigFile = async (path: string): Promise<Config> => {
   try {
     const validator = Compile(ConfigT);
@@ -73,7 +76,7 @@ export const readConfigFile = async (path: string): Promise<Config> => {
       });
     }
     if (err instanceof Error && 'code' in err) {
-      const code = (err as NodeJS.ErrnoException).code;
+      const code = isErrnoException(err) ? err.code : undefined;
       if (code === 'ENOENT') {
         throw new ConfigError({
           cause: err,
@@ -98,7 +101,7 @@ export const readConfigFile = async (path: string): Promise<Config> => {
       }
     }
     throw new ConfigError({
-      cause: err as Error,
+      cause: err instanceof Error ? err : Error(JSON.stringify(err)),
       message: 'The config file could not be parsed for unknown reasons',
       path,
       type: 'unknown',

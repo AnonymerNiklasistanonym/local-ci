@@ -94,7 +94,7 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
             logger.debug({ settled }, 'All promises were setteled');
             const results = settled
               .map((s) => (s.status === 'fulfilled' ? s.value : null))
-              .filter(Boolean) as CreateWorkerJobResult[];
+              .filter((v): v is CreateWorkerJobResult => v !== null);
             logger.debug({ results }, 'All promises were setteled (filtered)');
 
             const next = dispatchPipelineStateNext({ logger, results, stage, type: 'stage/finish' });

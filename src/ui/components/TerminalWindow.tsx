@@ -5,7 +5,7 @@ import { type ReactNode } from 'react';
 
 interface DividerProps {
   width: number;
-  color: string;
+  color?: string;
 }
 
 const Divider = ({ width, color = 'gray' }: DividerProps) => {

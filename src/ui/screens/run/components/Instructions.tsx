@@ -54,7 +54,7 @@ export function Instructions({ interactive, pipelineState }: InstructionsProps) 
     <Text key="version" dimColor>
       [v{pkg.version}]
     </Text>,
-  ].filter(Boolean) as ReactElement[];
+  ].filter((v): v is ReactElement => v !== undefined && v !== false);
 
   return (
     <Box flexDirection="column">

@@ -18,14 +18,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: voidzero-dev/setup-vp@v1
         with:
-          node-version: 26
-          # Do NOT set registry-url
+          cache: true
 
-      - run: npm ci
-      - run: npm run test:check
-      - run: npm run build
+      - run: vp install
+      - run: vp check
+      - run: vp pack
       - name: Modify README links
         run: sed -i -E "s#(src=\"|]\()\./#\1https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/#g" README.md
       - run: |

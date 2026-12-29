@@ -15,9 +15,17 @@ import { resolveVariablesInString, type ResolveFunc } from './resolveVariablesIn
 export const getPlatformCommands = (commands: PlatformCommands, platform = currentPlatform()): Commands => {
   if (typeof commands === 'object' && commands !== null && !Array.isArray(commands) && !('run' in commands)) {
     if (platform in commands) {
-      return commands[platform as keyof typeof commands] as Commands;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      const platformCommands = commands[platform as keyof typeof commands];
+      if (platformCommands !== undefined) {
+        return platformCommands; // No assertion needed; TS narrows automatically
+      }
+      throw Error(`Platform was in commands but its commands are undefined`);
     }
-    return commands.default as Commands;
+    if (commands.default !== undefined) {
+      return commands.default;
+    }
+    throw Error(`No matching or default platform key was found`);
   }
   return commands;
 };

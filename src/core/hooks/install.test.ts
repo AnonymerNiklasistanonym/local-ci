@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 import { generateGitHook, GIT_HOOK_BLOCK } from './install.js';
 

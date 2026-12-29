@@ -1,10 +1,10 @@
 import { Type, type TSchema } from 'typebox';
 import { Compile } from 'typebox/schema';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 const cache = new WeakMap<TSchema, ReturnType<typeof Compile>>();
 
-export function assertValid<T extends TSchema>(schema: T, data: unknown, expectError = false): void {
+export function assertValid(schema: TSchema, data: unknown, expectError = false): void {
   let validator = cache.get(schema);
   if (!validator) {
     validator = Compile(schema);

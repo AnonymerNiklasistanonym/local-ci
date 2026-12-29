@@ -38,7 +38,7 @@
         "jobs": [
           {
             "name": "npm depdendencies",
-            "commands": "npm ci"
+            "commands": "vp pm ci"
           }
         ]
       },
@@ -46,15 +46,15 @@
         "name": "check",
         "jobs": [
           {
-            "name": "format",
+            "name": "format, lint, typecheck",
             "commands": {
               "default": [
-                ["npm", "run", "format:check"],
+                ["vp", "check"],
                 ["sleep", "${LOCAL_CI:SECONDS}"],
                 ["sleep", "${LOCAL_CI:SECONDS}"]
               ],
               "win32": [
-                ["npm", "run", "format:check"],
+                ["vp", "check"],
                 {
                   "run": "Start-Sleep -Seconds ${LOCAL_CI:SECONDS}",
                   "shell": "pwsh"
@@ -63,44 +63,30 @@
             }
           },
           {
-            "name": "format:fix",
+            "name": "format and lint (fix)",
             "optional": true,
             "allowedToFail": true,
             "labels": ["fix"],
-            "commands": [["npm", "run", "format"]]
-          },
-          {
-            "name": "lint",
-            "commands": [["npm", "run", "lint:check"]]
-          },
-          {
-            "name": "lint:fix",
-            "optional": true,
-            "labels": ["fix"],
-            "commands": [["npm", "run", "lint"]]
+            "commands": [["vp", "check", "--fix"]]
           },
           {
             "name": "fallow",
             "allowedToFail": true,
-            "commands": [["npm", "run", "fallow"]]
+            "commands": [["vp", "run", "fallow"]]
           },
           {
             "name": "fallow:audit",
-            "commands": [["npm", "run", "fallow:audit"]]
-          },
-          {
-            "name": "typecheck",
-            "commands": [["npm", "run", "typecheck"]]
+            "commands": [["vp", "run", "fallow:audit"]]
           },
           {
             "name": "test",
             "commands": {
               "default": [
-                ["npm", "run", "test"],
+                ["vp", "test"],
                 ["sleep", "${LOCAL_CI:SECONDS}"]
               ],
               "win32": [
-                ["npm", "run", "test"],
+                ["vp", "test"],
                 {
                   "run": "Start-Sleep -Seconds ${LOCAL_CI:SECONDS}",
                   "shell": "pwsh"
@@ -115,13 +101,13 @@
         "jobs": [
           {
             "name": "build (app)",
-            "commands": [["npm", "run", "build"]]
+            "commands": [["vp", "pack"]]
           },
           {
             "name": "build (schema)",
             "commands": [
-              ["npm", "run", "create:schema"],
-              ["npx", "oxfmt", "local-ci.schema.json"]
+              ["vp", "run", "create:schema"],
+              ["vp", "check", "--fix", "local-ci.schema.json"]
             ]
           },
           {

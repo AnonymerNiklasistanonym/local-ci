@@ -33,6 +33,10 @@ One of the reasons why this was created is that Powershell is horrible at runnin
 > - [x] Implement variable substitution
 > - [x] Switch interactive mode while running with `i` (add current value to instructions)
 > - [x] Move shell resolver to convert step so the worker does not need to do it
+> - [ ] Fix copy logs (total time, start time, cwd, verbose)
+> - [ ] Update layout for more content (remove lines, toggle instructions?)
+> - [ ] Rework hook install, preset selection, beta/local selection, argument transfer, recognize existing previous installs
+> - [ ] Add option to generate example config and config schema
 
 ```
 Usage: @anonymerniklasistanonym/local-ci [options] [mode]
@@ -224,8 +228,10 @@ The following command generates the files:
 - `dist/worker.mjs`
 
 ```sh
-npm install
-npm run build
+vp install # respects the package-lock.json lockfile by default!
+vp pack
+# Optional step to create a package file (.tgz)
+vp pm pack
 ```
 
 ## Run
@@ -233,11 +239,17 @@ npm run build
 The file `cli.mjs` can then be run with:
 
 ```sh
-npm run start
+vp run start
 # or directly via node
 node .
 node dist/cli.mjs
 ```
+
+> Without building it can be run using:
+>
+> ```sh
+> vp run dev #--fullscreen --interactive
+> ```
 
 ### Permissions
 
