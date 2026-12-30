@@ -1,8 +1,9 @@
-node_modules
-dist*
-*.log
-local-ci-v*
-*.tgz
-*.cast
-termsvg
+.local-ci.example.json
 .vitest/
+*.cast
+*.log
+*.tgz
+dist*
+local-ci-v*
+node_modules
+termsvg

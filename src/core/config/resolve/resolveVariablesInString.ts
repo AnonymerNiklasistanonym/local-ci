@@ -1,3 +1,6 @@
+export const VARIABLE_PREFIX = '${LOCAL_CI:';
+export const VARIABLE_POSTFIX = '}';
+
 const VARIABLE_RESOLVER_MATCHER = /\$\{LOCAL_CI:([^}]+)\}/g;
 
 /** Returns either nothing or a value for a given name. */

@@ -14,6 +14,7 @@ import pkg from '#root/package.json' with { type: 'json' };
 import { ErrorView } from './screens/error/Error.js';
 import { GitHookInstallerView } from './screens/hook/GitHookInstallerView.js';
 import { InfoView } from './screens/info/InfoView.js';
+import { InitView } from './screens/init/InitView.js';
 import { RunView } from './screens/run/RunView.js';
 import { useSettingsStore } from './stores/settings.js';
 
@@ -29,7 +30,7 @@ export interface GenericViewProps {
   interactive: CommandOptions['interactive'];
   logFilePrefix?: string;
   logger: Logger;
-  presetName: string;
+  preset: string;
   timestamps: boolean;
   verbose?: boolean;
 }
@@ -85,26 +86,30 @@ export function App({ mode, config: configFile, logger, only, also, skip, ...oth
       });
   }, [also, configFile, logger, only, other.preset, skip]);
 
-  if (error !== undefined) {
+  if (error) {
     return <ErrorView error={error} fullscreen={other.fullscreen} />;
+  }
+
+  if (mode === 'init') {
+    return <InitView logger={logger} {...other} />;
+  }
+
+  if (mode === 'hooks') {
+    return <GitHookInstallerView configFile={configFile} logger={logger} {...other} />;
   }
 
   if (config) {
     if (mode === 'info') {
-      return <InfoView config={config} logger={logger} presetName={other.preset} {...other} />;
+      return <InfoView config={config} logger={logger} {...other} />;
     }
     if (mode === 'run') {
-      return <RunView config={config} logger={logger} presetName={other.preset} {...other} />;
+      return <RunView config={config} logger={logger} {...other} />;
     }
-  }
-
-  if (mode === 'hooks') {
-    return <GitHookInstallerView configFile={configFile} logger={logger} presetName={other.preset} {...other} />;
   }
 
   return (
     <Box flexDirection="column" padding={1}>
-      <Spinner label={`Loading ${pkg.name} config from '${configFile}'...`} />
+      {config !== undefined && <Spinner label={`Loading ${pkg.name} config from '${configFile}'...`} />}
       <Box flexDirection="row" paddingTop={1}>
         <Text dimColor>Press "q" to exit</Text>
       </Box>

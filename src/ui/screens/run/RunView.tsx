@@ -23,21 +23,13 @@ interface RunViewProps extends GenericViewProps {
   renderAsString?: boolean;
 }
 
-export function RunView({
-  config,
-  fullscreen,
-  interactive,
-  logFilePrefix,
-  logger,
-  timestamps,
-  presetName,
-}: RunViewProps) {
+export function RunView({ config, fullscreen, interactive, logFilePrefix, logger, timestamps, preset }: RunViewProps) {
   const { columns } = useWindowSize();
   const { t } = useTranslation();
   const { jobStates, pipelineState, progress, stageStates, reset } = usePipeline({
     logFilePrefix,
     logger,
-    shells: (config.presets && presetName in config.presets && config.presets[presetName].shells) || undefined,
+    shells: (config.presets && preset in config.presets && config.presets[preset].shells) || undefined,
     stages: config.pipeline.internalStages,
   });
   const { exit } = useApp();

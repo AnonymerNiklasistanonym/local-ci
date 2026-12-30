@@ -1,7 +1,9 @@
-import { writeFile } from 'fs/promises';
 import { join } from 'path';
 
-import { ConfigT } from '#local-ci/core/config/index.js';
 import { name } from '#local-ci/core/info/index.js';
+import { createJsonSchema } from '#local-ci/core/init/createJsonSchema.js';
 
-await writeFile(join(import.meta.dirname, '..', `${name}.schema.json`), JSON.stringify(ConfigT, null, 2), 'utf-8');
+const path = join(import.meta.dirname, '..', `${name}.schema.json`);
+await createJsonSchema(path);
+// oxlint-disable-next-line no-console
+console.log(`Created JSON schema: '${path}'`);

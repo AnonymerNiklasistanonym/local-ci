@@ -2,12 +2,13 @@ import { MultiSelect, Select, type Option } from '@inkjs/ui';
 import { Box, renderToString, Text, useApp } from 'ink';
 import { useCallback, useEffect, useState } from 'react';
 
+import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import { installHook } from '#local-ci/core/hooks/install.js';
 import { getHookInstallOptions, type InstallHookOption } from '#local-ci/core/hooks/installOptions.js';
 import { PRODUCTION } from '#local-ci/env.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
 
-const HOOK_OPTIONS = ['pre-commit', 'pre-push', 'commit-msg'];
+const HOOK_OPTIONS = ['pre-commit', 'pre-push', 'commit-msg'] as const;
 const STATES = ['select_hooks', 'install_hooks', 'installed_hooks'] as const;
 const HOOK_STATES = ['select_install_method', 'install', 'installed'] as const;
 
@@ -33,7 +34,7 @@ export const GitHookInstallerView = ({ configFile, fullscreen, logger }: GitHook
           additionalOutput: () =>
             renderToString(<Text>No git hook was selected</Text>, { columns: process.stdout.columns }),
           exitCode: 0,
-        });
+        } satisfies CommandReturnValue);
       }
       setHooks(finalValues.map((name) => ({ active: false, name })));
       setCurrentState('install_hooks');

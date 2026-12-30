@@ -13,7 +13,7 @@ interface InfoViewProps extends GenericViewProps {
   renderAsString?: boolean;
 }
 
-export function InfoView({ config, logger, renderAsString, presetName, ...other }: InfoViewProps) {
+export function InfoView({ config, logger, renderAsString, preset: presetName, ...other }: InfoViewProps) {
   const { exit } = useApp();
   const { t } = useTranslation();
 
@@ -22,14 +22,7 @@ export function InfoView({ config, logger, renderAsString, presetName, ...other 
   useEffect(() => {
     const additionalOutput = () =>
       renderToString(
-        <InfoView
-          config={config}
-          logger={logger}
-          presetName={presetName}
-          {...other}
-          interactive={false}
-          renderAsString
-        />,
+        <InfoView config={config} logger={logger} preset={presetName} {...other} interactive={false} renderAsString />,
         {
           columns: process.stdout.columns,
         },

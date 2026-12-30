@@ -29,6 +29,6 @@
     "isolatedModules": true, // Ensures compatibility with single-file transpilers (tsx, esbuild)
     "noEmit": false // If you only use tsx/Node native execution, set to true and use tsc --noEmit for type checking
   },
-  "include": ["src"],
+  "include": ["src", "scripts"],
   "exclude": ["node_modules", "dist"]
 }
