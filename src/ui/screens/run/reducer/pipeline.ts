@@ -41,6 +41,7 @@ export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerA
         id: action.stage.id,
         name: action.stage.name,
         progress: 0,
+        startDate: Date.now(),
         startTimeMs: performance.now(),
         status: 'running',
       };
@@ -49,6 +50,7 @@ export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerA
         logs: [],
         name: newJob.name,
         progress: 0,
+        startDate: Date.now(),
         startTimeMs: performance.now(),
         status: 'created',
       }));

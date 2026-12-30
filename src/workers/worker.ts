@@ -96,6 +96,7 @@ const main = async (): Promise<number> => {
               commands: internalCommands.length,
               commandsIndex: indexCommand,
               customShell,
+              cwd: cwd ?? process.cwd(),
               env,
               file,
               parsedCommand: typeof command === 'string' ? command : command.join(' '),

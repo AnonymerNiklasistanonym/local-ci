@@ -22,8 +22,10 @@ export interface JobState extends WorkerState {
   progress: number;
   /** Current/Final exit code */
   exitCode?: number;
-  /** Time when the worker was started */
+  /** Time when the job was started */
   startTimeMs?: number;
+  /** Date when the job was started */
+  startDate?: number;
 }
 
 /** Messages sent from Worker to main thread */
@@ -32,6 +34,8 @@ export interface StageState extends WorkerState {
   progress: number;
   /** Time when the stage was started */
   startTimeMs?: number;
+  /** Date when the stage was started */
+  startDate?: number;
 }
 
 export type PipelineState = 'success' | 'fail' | 'warning' | 'error' | 'running' | 'skipped' | undefined;

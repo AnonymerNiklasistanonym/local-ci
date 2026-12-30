@@ -4,9 +4,24 @@ import clipboardy from 'clipboardy';
 
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
 import { humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
+import type { ShellInfo } from '#local-ci/workers/messages.js';
 import type { JobState } from '#local-ci/workers/states.js';
 
 import { createJobStateDisplayName, createJobStateInfo } from './state.js';
+
+const createCommandInfo = ({ customShell, cwd, shell }: ShellInfo) => {
+  const infos: string[] = [`CWD: ${cwd ?? process.cwd()}`];
+
+  if (customShell) {
+    infos.push(
+      `Custom Shell: ${customShell.name} (${[customShell.file, ...(customShell.args ?? []), customShell.flag].join(' ')})`,
+    );
+  }
+
+  infos.push(`Shell: ${shell ? 'none' : 'system'}`);
+
+  return infos.join(' | ');
+};
 
 export const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiSymbols = true, verbose = false) => {
   clipboardy.writeSync(
@@ -18,7 +33,7 @@ export const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiS
         const renderedMessage = (): string => {
           switch (type) {
             case 'start:worker':
-              return `<START: using thread ${message.threadId}>`;
+              return `<START: using thread ${message.threadId} | Allowed to fail: ${typeof message.allowedToFail === 'boolean' ? (message.allowedToFail ? 'True' : 'False') : 'Subcommands'}>`;
             case 'abort':
               return `<ABORT: ${message.reason}>`;
             case 'error':
@@ -26,7 +41,7 @@ export const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiS
             case 'exit:worker':
               return `<EXIT: ${message.exitCode} | ${humanTimeDuration(message.timeMsWorker)}>`;
             case 'start:command':
-              return `$ ${message.parsedCommand}`;
+              return `$ ${message.parsedCommand} [${createCommandInfo(message)}]`;
             case 'stdout':
             case 'stderr':
               const updatedMessage = stripAnsiSymbols ? stripVTControlCharacters(message) : message;

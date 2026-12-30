@@ -121,6 +121,7 @@
         "jobs": [
           {
             "name": "pwsh",
+            "cwd": "src",
             "commands": [
               {
                 "run": ["Write-Host", "Hello World"],

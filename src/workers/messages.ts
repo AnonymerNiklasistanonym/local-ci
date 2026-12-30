@@ -14,6 +14,7 @@ export type ShellInfo = {
   customShell?: CustomShellInfo;
   parsedCommand: string;
   env: NodeJS.ProcessEnv;
+  cwd: string;
   commands: number;
   commandsIndex: number;
 };

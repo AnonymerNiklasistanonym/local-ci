@@ -49,6 +49,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
         <Text color="gray" dimColor>
           [{message.commandsIndex}/{message.commands}]
         </Text>
+        {message.cwd && message.cwd !== process.cwd() && <Badge color="black">CWD: {message.cwd}</Badge>}
         {message.customShell && <Badge color="blue">{message.customShell.name}</Badge>}
         {message.customShell && (
           <Text color="gray" dimColor>
