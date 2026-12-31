@@ -39,6 +39,7 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
   // Remove 2 lines because this was needed on my machine for no specific reason :)
   const [terminalHeight, setTerminalHeight] = useState(fullscreen ? 0 : 2);
   const [interactiveState, setInteractiveState] = useState(interactive);
+  const [showTerminalComponentMaximized, setShowTerminalComponentMaximized] = useState(false);
 
   const containerRef = useRef(null);
   const { height: containerHeight, hasMeasured } = useBoxMetrics(containerRef);
@@ -49,6 +50,8 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
   const activeJob = jobStates.find((a) => a.id === activeJobTracker?.id);
 
   const verbose = useSettingsStore((s) => s.verbose);
+
+  const showAdditionalOutputOnExit = fullscreen || (activeJob && showTerminalComponentMaximized);
 
   const additionalOutput = useCallback(
     () =>
@@ -64,17 +67,17 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
                 <Text color={statusColor[job.status]}>{createJobStateDisplayName(job)}</Text>
                 <Line />
                 {job.logs.map((log, i) => (
-                  <RunJobLog key={i} log={log} />
+                  <RunJobLog key={i} log={log} showTimestamps={timestamps} />
                 ))}
               </Box>
             ))}
           {/* Print status at the end in case the terminal overflows which hides the status */}
           {/* Print stage status to the console after exiting the interactive render process */}
-          {fullscreen && <RunPipelineStatus jobs={jobStates} stages={stageStates} />}
+          {showAdditionalOutputOnExit && <RunPipelineStatus jobs={jobStates} stages={stageStates} />}
         </>,
         { columns: process.stdout.columns },
       ),
-    [fullscreen, jobStates, stageStates],
+    [showAdditionalOutputOnExit, jobStates, stageStates, timestamps],
   );
 
   const exitView = useCallback(() => {
@@ -93,9 +96,10 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
   }, [additionalOutput, exit, pipelineState]);
 
   useInput((input, key) => {
-    const jobsSorted = jobStates.toSorted((a, b) => a.id.localeCompare(b.id));
+    //#region Global Keyboard Shortcuts
     if (key.leftArrow || key.rightArrow) {
       setActiveJobTracker((prev) => {
+        const jobsSorted = jobStates.toSorted((a, b) => a.id.localeCompare(b.id));
         // Return nothing if there are no jobs
         if (jobsSorted.length === 0) return undefined;
         // Return either the first element or find the last one and then go to the next one
@@ -120,17 +124,17 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         return { id };
       });
     }
-    // Press p to toggle pause
+
     if (input === 'p') {
       logger.debug(`User pressed ${input} to toggle pause of the pipeline`);
       toggleSuspend();
     }
-    // Press r to restart
+
     if (input === 'r') {
       logger.debug(`User pressed ${input} to restart the pipeline`);
       reset();
     }
-    // Press s to skip
+
     if (input === 's') {
       logger.debug(`User pressed ${input} to skip the pipeline`);
       const exitCode = 0;
@@ -151,18 +155,7 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         exitCode,
       } satisfies CommandReturnValue);
     }
-    if (input.toLowerCase() === 'l' && activeJob) {
-      logger.debug(`User pressed ${input} to copy the current logs`);
-      copyLogs(activeJob, showTimestamps, input === 'l', verbose);
-    }
-    if (input === 't') {
-      logger.debug(`User pressed ${input} to toggle timestamps in terminal`);
-      setShowTimestamps((prev) => !prev);
-    }
-    if (input === '+' || input === '-') {
-      logger.debug(`User pressed ${input} to change the terminal size`);
-      setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
-    }
+
     if (input === 'i') {
       logger.debug(`User pressed ${input} to change the interactive mode`);
       setInteractiveState((prev) => {
@@ -173,6 +166,7 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         return false;
       });
     }
+
     if (input === 'e' && pipelineState && pipelineState !== 'running') {
       logger.debug(`User pressed ${input} to exit interactive view`);
       const exitCode = pipelineState === 'warning' || pipelineState === 'success' ? 0 : 1;
@@ -193,6 +187,7 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         exitCode,
       } satisfies CommandReturnValue);
     }
+
     if (input === 'q') {
       logger.debug(`User pressed ${input} to close the program`);
       exit({
@@ -208,6 +203,29 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         exitCode: 1,
       } satisfies CommandReturnValue);
     }
+    //#endregion
+
+    //#region Active Job Keyboard Shortcuts
+    if (activeJob && input.toLowerCase() === 'l' && activeJob) {
+      logger.debug(`User pressed ${input} to copy the current logs`);
+      copyLogs(activeJob, showTimestamps, input === 'l', verbose);
+    }
+
+    if (activeJob && input === 't') {
+      logger.debug(`User pressed ${input} to toggle timestamps in terminal`);
+      setShowTimestamps((prev) => !prev);
+    }
+
+    if ((activeJob && input === '+') || input === '-') {
+      logger.debug(`User pressed ${input} to change the terminal component size`);
+      setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
+    }
+
+    if (input === 'm' && activeJob) {
+      logger.debug(`User pressed ${input} to minimize/maximize the current rendered terminal component`);
+      setShowTerminalComponentMaximized((prev) => !prev);
+    }
+    //#endregion
   });
 
   useEffect(() => {
@@ -274,20 +292,24 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
     <Box flexDirection="column">
       {/* Add this box purely to measure the height of this part of the view */}
       <Box ref={containerRef} flexDirection="column">
-        {/* Progress bar */}
-        {showProgressBar && (
-          <Box width={columns}>
-            <ThemeProvider theme={progressBarTheme}>
-              <ProgressBar value={progress} />
-            </ThemeProvider>
-          </Box>
-        )}
-        {/* Stages & Jobs */}
-        <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
+        {!showTerminalComponentMaximized && (
+          <>
+            {/* Progress bar */}
+            {showProgressBar && (
+              <Box width={columns}>
+                <ThemeProvider theme={progressBarTheme}>
+                  <ProgressBar value={progress} />
+                </ThemeProvider>
+              </Box>
+            )}
+            {/* Stages & Jobs */}
+            <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
 
-        {/* Divider and instructions */}
-        {showInstructions && (
-          <Instructions interactive={interactiveState} pipelineState={pipelineState} presetName={preset} />
+            {/* Divider and instructions */}
+            {showInstructions && (
+              <Instructions interactive={interactiveState} pipelineState={pipelineState} presetName={preset} />
+            )}
+          </>
         )}
       </Box>
       {/* Current job's log area */}
@@ -301,6 +323,7 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
               : stageStates.length + (showInstructions ? 2 : 0) + (showProgressBar ? 1 : 0) + terminalHeight
           }
           showTimestamps={showTimestamps}
+          showMaximized={showTerminalComponentMaximized}
         />
       )}
     </Box>

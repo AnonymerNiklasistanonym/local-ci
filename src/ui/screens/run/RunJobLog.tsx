@@ -10,7 +10,7 @@ import type { WorkerLog } from '#local-ci/workers/messages.js';
 
 interface RunJobLogProps {
   log: WorkerLog;
-  showTimestamps?: boolean;
+  showTimestamps: boolean;
 }
 
 export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {

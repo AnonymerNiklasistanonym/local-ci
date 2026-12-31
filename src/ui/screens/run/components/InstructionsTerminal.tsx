@@ -2,27 +2,21 @@ import { Box, Text } from 'ink';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { JobState } from '#local-ci/workers/states.js';
-
 interface InstructionsProps {
-  activeJob?: JobState;
   heightOffset: number;
+  showMaximized: boolean;
 }
 
-export function InstructionsTerminal({ activeJob, heightOffset }: InstructionsProps) {
+export function InstructionsTerminal({ heightOffset, showMaximized: maximized }: InstructionsProps) {
   const { t } = useTranslation();
 
   const instructions = [
-    activeJob && (
-      <Text key="logs-scroll" dimColor>
-        ↑ ↓ {t('instructions-terminal-logs-scroll')}
-      </Text>
-    ),
-    activeJob && (
-      <Text key="copy-logs" dimColor>
-        l {t('instructions-terminal-copy-logs')}
-      </Text>
-    ),
+    <Text key="logs-scroll" dimColor>
+      ↑ ↓ {t('instructions-terminal-logs-scroll')}
+    </Text>,
+    <Text key="copy-logs" dimColor>
+      l {t('instructions-terminal-copy-logs')}
+    </Text>,
     // TODO Implement
     //interactive && (
     //  <Text key="restart-job" dimColor>
@@ -32,12 +26,13 @@ export function InstructionsTerminal({ activeJob, heightOffset }: InstructionsPr
     <Text key="logs-toggle-timestamp" dimColor>
       t {t('instructions-terminal-logs-toggle-timestamps')}
     </Text>,
-    activeJob && (
-      <Text key="size" dimColor>
-        + - {t('instructions-terminal-height')}
-        {heightOffset !== 0 && ` [${heightOffset}]`}
-      </Text>
-    ),
+    <Text key="size" dimColor>
+      + - {t('instructions-terminal-height')}
+      {heightOffset !== 0 && ` [${heightOffset}]`}
+    </Text>,
+    <Text key="logs-toggle-minimize-maximize" dimColor>
+      m {maximized ? t('instructions-terminal-logs-minimize') : t('instructions-terminal-logs-maximize')}
+    </Text>,
   ].filter((v): v is ReactElement => v !== undefined);
 
   return (

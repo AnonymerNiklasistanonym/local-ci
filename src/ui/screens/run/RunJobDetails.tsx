@@ -14,10 +14,17 @@ interface RunJobDetailsProps {
   heightView: number;
   heightOffset: number;
   activeJob: JobState;
-  showTimestamps?: boolean;
+  showTimestamps: boolean;
+  showMaximized: boolean;
 }
 
-export const RunJobDetails = ({ activeJob, heightOffset, heightView, showTimestamps }: RunJobDetailsProps) => {
+export const RunJobDetails = ({
+  activeJob,
+  heightOffset,
+  heightView,
+  showTimestamps,
+  showMaximized,
+}: RunJobDetailsProps) => {
   const { rows } = useWindowSize();
   return (
     <Box flexDirection="column">
@@ -36,7 +43,7 @@ export const RunJobDetails = ({ activeJob, heightOffset, heightView, showTimesta
               statusIcon[activeJob.status]
             )
           }
-          instructions={<InstructionsTerminal activeJob={activeJob} heightOffset={heightOffset} />}
+          instructions={<InstructionsTerminal heightOffset={heightOffset} showMaximized={showMaximized} />}
           height={rows - heightView}
           inProgress={activeJob.status === 'running'}
         >
