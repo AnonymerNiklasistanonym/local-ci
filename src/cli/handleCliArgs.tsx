@@ -3,7 +3,7 @@ import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 
 import { withFullScreen } from 'fullscreen-ink';
-import { render } from 'ink';
+import { render, renderToString } from 'ink';
 import type { Logger } from 'pino';
 
 import { name } from '#local-ci/core/info/index.js';
@@ -12,6 +12,7 @@ import { getTimeStampHour } from '#local-ci/core/utils/fileTimeStamp.js';
 import { PRODUCTION } from '#local-ci/env.js';
 import { initI18n } from '#local-ci/i18n/index.js';
 import { App } from '#local-ci/ui/App.js';
+import { ErrorRender } from '#local-ci/ui/components/ErrorRender.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
@@ -65,23 +66,31 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
       result = (await waitUntilExit()) as CommandReturnValue;
     }
 
-    if (typeof result !== 'object' || typeof result.exitCode !== 'number') {
+    if (typeof result !== 'object' || !('error' in result || 'exitCode' in result)) {
       throw Error(`Unexpected program exit value: ${JSON.stringify(result)}`);
     }
-    logger.info({ exitCode: result.exitCode }, 'Program exit');
 
-    if (typeof result === 'object' && result.additionalOutput !== undefined) {
-      const additionalOutput = result.additionalOutput();
-      if (additionalOutput.length > 0) {
-        if (options.verbose) {
-          process.stderr.write('Additional output:\n');
-        }
-        // oxlint-disable-next-line no-console
-        console.log(result.additionalOutput());
+    const additionalOutput =
+      'error' in result && result.error instanceof Error
+        ? renderToString(<ErrorRender error={result.error} />, { columns: process.stdout.columns })
+        : 'exitCode' in result && result.additionalOutput !== undefined
+          ? result.additionalOutput()
+          : '';
+    if (additionalOutput.length > 0) {
+      if (options.verbose) {
+        process.stderr.write('Error message:\n');
       }
+      // oxlint-disable-next-line no-console
+      console.log(additionalOutput);
     }
+
     logger.flush();
-    process.exit(result.exitCode);
+
+    if ('exitCode' in result && typeof result.exitCode === 'number') {
+      process.exit(result.exitCode);
+    } else {
+      process.exit(1);
+    }
   } catch (err) {
     if (logger) {
       logger.error(err, 'Program crash');

@@ -32,10 +32,16 @@ export interface CommandOptions extends CommandOptionsFilter {
   verbose: boolean;
 }
 
-export interface CommandReturnValue {
+export interface CommandReturnValueAdditionalOutput {
   exitCode: number;
   additionalOutput?: () => string;
 }
+
+export interface CommandReturnValueError {
+  error: Error;
+}
+
+export type CommandReturnValue = CommandReturnValueError | CommandReturnValueAdditionalOutput;
 
 export const command = new Command()
   .name(pkg.name)

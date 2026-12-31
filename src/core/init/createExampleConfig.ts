@@ -59,6 +59,6 @@ export const createExampleConfig = async (path: string, pathJsonSchema: string) 
       null,
       2,
     ),
-    'utf-8',
+    { encoding: 'utf-8', flag: 'wx' },
   );
 };

@@ -10,9 +10,14 @@ import pkg from '#root/package.json' with { type: 'json' };
 interface InstructionsProps {
   interactive: CommandOptions['interactive'];
   pipelineState?: PipelineState;
+  presetName: string;
 }
 
-function InteractiveToString({ interactive }: InstructionsProps) {
+interface InteractiveToStringProps {
+  interactive: CommandOptions['interactive'];
+}
+
+function InteractiveToString({ interactive }: InteractiveToStringProps) {
   const { t } = useTranslation();
 
   if (typeof interactive === 'boolean') {
@@ -21,7 +26,7 @@ function InteractiveToString({ interactive }: InstructionsProps) {
   return t(`message-pipeline-state.${interactive}`);
 }
 
-export function Instructions({ interactive, pipelineState }: InstructionsProps) {
+export function Instructions({ interactive, pipelineState, presetName }: InstructionsProps) {
   const { t } = useTranslation();
 
   const instructions = [
@@ -52,7 +57,7 @@ export function Instructions({ interactive, pipelineState }: InstructionsProps) 
       </Text>
     ),
     <Text key="version" dimColor>
-      [v{pkg.version}]
+      [v{pkg.version} ({presetName})]
     </Text>,
   ].filter((v): v is ReactElement => v !== undefined && v !== false);
 

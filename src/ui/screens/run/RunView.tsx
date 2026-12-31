@@ -281,7 +281,9 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
 
         {/* Divider and instructions */}
-        {showInstructions && <Instructions interactive={interactiveState} pipelineState={pipelineState} />}
+        {showInstructions && (
+          <Instructions interactive={interactiveState} pipelineState={pipelineState} presetName={preset} />
+        )}
       </Box>
       {/* Current job's log area */}
       {activeJob && (

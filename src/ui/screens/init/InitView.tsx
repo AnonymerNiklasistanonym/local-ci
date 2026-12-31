@@ -1,8 +1,7 @@
-import { join, relative } from 'path';
+import { join } from 'path';
 import { cwd } from 'process';
 
-import { Spinner } from '@inkjs/ui';
-import { Box, renderToString, Text, useApp } from 'ink';
+import { renderToString, useApp } from 'ink';
 import { useEffect, useState } from 'react';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
@@ -10,74 +9,70 @@ import { name } from '#local-ci/core/info/index.js';
 import { createExampleConfig } from '#local-ci/core/init/createExampleConfig.js';
 import { createJsonSchema } from '#local-ci/core/init/createJsonSchema.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
-import pkg from '#root/package.json' with { type: 'json' };
+
+import { InitStatus } from './components/InitStatus.js';
+import type { INIT_STATES } from './helper/state.js';
 
 interface InitViewProps extends Omit<GenericViewProps, 'config' | 'presetName'> {}
 
-const STATES = ['create_config', 'create_config_schema', 'exit'] as const;
-
 export const InitView = ({ fullscreen, logger }: InitViewProps) => {
-  const [state, setState] = useState<(typeof STATES)[number]>('create_config');
+  const [state, setState] = useState<(typeof INIT_STATES)[number]>('create_config');
   const [exampleConfigPath, setExampleConfigPath] = useState<string | undefined>();
   const [jsonSchemaPath, setJsonSchemaPath] = useState<string | undefined>();
   const { exit } = useApp();
 
   useEffect(() => {
+    // TODO Prevent duplicated execution for now -> switch to reducer in the future?
+    let cancelled = false;
+
     (async () => {
-      if (state === 'create_config') {
-        logger.debug('create_config');
-        // TODO Handle file already existing
-        const pathExampleConfig = join(cwd(), `.${name}.example.json`);
-        await createExampleConfig(pathExampleConfig, join('.', `${name}.schema.json`));
-        setExampleConfigPath(pathExampleConfig);
-        setState('create_config_schema');
-      } else if (state === 'create_config_schema') {
-        logger.debug('create_config_schema');
-        // TODO Handle file already existing
-        const pathJsonSchema = join(cwd(), `${name}.schema.json`);
-        await createJsonSchema(pathJsonSchema);
-        setJsonSchemaPath(pathJsonSchema);
-        setState('exit');
-      } else if (state === 'exit') {
-        logger.debug('exit');
-        exit({
-          // TODO For fullscreen print final status here
-          additionalOutput: fullscreen
-            ? () => renderToString(<Text>TODO</Text>, { columns: process.stdout.columns })
-            : undefined,
-          exitCode: 0,
-        } satisfies CommandReturnValue);
+      try {
+        if (state === 'create_config') {
+          logger.debug('create_config');
+          const pathExampleConfig = join(cwd(), `.${name}.example.json`);
+          await createExampleConfig(pathExampleConfig, join('.', `${name}.schema.json`));
+          if (cancelled) return;
+          setExampleConfigPath(pathExampleConfig);
+          setState('create_config_schema');
+        } else if (state === 'create_config_schema') {
+          logger.debug('create_config_schema');
+          const pathJsonSchema = join(cwd(), `${name}.schema.json`);
+          await createJsonSchema(pathJsonSchema);
+          if (cancelled) return;
+          setJsonSchemaPath(pathJsonSchema);
+          setState('exit');
+        }
+      } catch (err) {
+        logger.error(err);
+        if (err instanceof Error && 'code' in err && err.code === 'EEXIST') {
+          exit({ error: new Error('Example file already exists', { cause: err }) } satisfies CommandReturnValue);
+        }
+        exit({ error: err instanceof Error ? err : new Error(JSON.stringify(err)) } satisfies CommandReturnValue);
       }
     })();
-  }, [exit, fullscreen, logger, state]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [exit, logger, state]);
+
+  useEffect(() => {
+    if (state !== 'exit') return;
+
+    logger.debug('exit');
+    const additionalOutput = fullscreen
+      ? () =>
+          renderToString(
+            <InitStatus exampleConfigPath={exampleConfigPath} jsonSchemaPath={jsonSchemaPath} state={state} />,
+            { columns: process.stdout.columns },
+          )
+      : undefined;
+
+    exit({ additionalOutput, exitCode: 0 } satisfies CommandReturnValue);
+  }, [state, exampleConfigPath, jsonSchemaPath, fullscreen, logger, exit]);
+
+  if (state !== 'exit') return null;
 
   // Move this into a component to reuse it in additionalOutput
-  return (
-    <Box flexDirection="column">
-      {exampleConfigPath && <Text>Created example config: {exampleConfigPath}</Text>}
-      {jsonSchemaPath && <Text>Created JSON schema: {jsonSchemaPath}</Text>}
-      {exampleConfigPath && jsonSchemaPath && (
-        <Box flexDirection="row" gap={1}>
-          <Text color={'blue'} bold>
-            Run:
-          </Text>
-          <Text>
-            npx {pkg.name}
-            {pkg.version.includes('beta') ? '@beta' : ''} --config {relative(cwd(), exampleConfigPath)} --fullscreen
-            --interactive
-          </Text>
-        </Box>
-      )}
-      {state === 'create_config' && (
-        <Box flexDirection="column">
-          <Spinner label={`Create Config`} />
-        </Box>
-      )}
-      {state === 'create_config_schema' && (
-        <Box flexDirection="column">
-          <Spinner label={`Create Config Schema`} />
-        </Box>
-      )}
-    </Box>
-  );
+  return <InitStatus exampleConfigPath={exampleConfigPath} jsonSchemaPath={jsonSchemaPath} state={state} />;
 };

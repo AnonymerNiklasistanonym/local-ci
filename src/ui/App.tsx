@@ -11,7 +11,6 @@ import { updateConfig } from '#local-ci/core/config/update/updateConfig.js';
 import { SUPPORTED_LANGUAGES } from '#local-ci/i18n/index.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
-import { ErrorView } from './screens/error/Error.js';
 import { GitHookInstallerView } from './screens/hook/GitHookInstallerView.js';
 import { InfoView } from './screens/info/InfoView.js';
 import { InitView } from './screens/init/InitView.js';
@@ -38,7 +37,6 @@ export interface GenericViewProps {
 export function App({ mode, config: configFile, logger, only, also, skip, ...other }: AppProps) {
   const { i18n } = useTranslation();
   const { exit } = useApp();
-  const [error, setError] = useState<Error | undefined>();
   const [config, setConfig] = useState<InternalConfig>();
   const toggleVerbose = useSettingsStore((s) => s.toggleVerbose);
 
@@ -81,14 +79,11 @@ export function App({ mode, config: configFile, logger, only, also, skip, ...oth
         setConfig(internalConfig);
       })
       .catch((err) => {
-        logger.error(err, 'read config file: failure');
-        setError(err);
+        const error = new Error('Unable to read config file', { cause: err });
+        logger.error(error);
+        exit({ error } satisfies CommandReturnValue);
       });
-  }, [also, configFile, logger, only, other.preset, skip]);
-
-  if (error) {
-    return <ErrorView error={error} fullscreen={other.fullscreen} />;
-  }
+  }, [exit, also, configFile, logger, only, other.preset, skip]);
 
   if (mode === 'init') {
     return <InitView logger={logger} {...other} />;
