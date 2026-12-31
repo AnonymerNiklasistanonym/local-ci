@@ -1,7 +1,7 @@
 import { Box, Text } from 'ink';
 import { useMemo } from 'react';
 
-import { ConfigError } from '#local-ci/core/config/configError.js';
+import { ConfigError } from '#local-ci/core/config/error/configError.js';
 import pkg from '#root/package.json' with { type: 'json' };
 
 interface ErrorRenderProps {
@@ -57,18 +57,18 @@ export function ErrorRender({ error }: ErrorRenderProps) {
           <Box padding={1}>
             <Text color="blue">Config file: {error.path}</Text>
           </Box>
-          {error.parseErrors?.map((e) => (
+          {error.jsoncParseErrors?.map((e) => (
             <Text key={e.errorName + e.line + e.content} color={'yellow'} dimColor>
               {'  '}• {e.errorName} at line {e.line}: '{e.content}' (position: {e.column}, length: {e.length})
             </Text>
           ))}
-          {error.parseErrors && error.parseErrors?.length > 0 && <Box marginTop={1} />}
-          {error.validationErrors?.map((e) => (
+          {error.jsoncParseErrors && error.jsoncParseErrors?.length > 0 && <Box marginTop={1} />}
+          {error.typeboxValidationErrors?.map((e) => (
             <Text key={e.instancePath + e.message + e.schemaPath} color={'yellow'} dimColor>
               {'  '}• {e.instancePath || '(root)'}({e.keyword}): {e.message} (rule: {e.schemaPath})
             </Text>
           ))}
-          {error.validationErrors && error.validationErrors?.length > 0 && <Box marginTop={1} />}{' '}
+          {error.typeboxValidationErrors && error.typeboxValidationErrors?.length > 0 && <Box marginTop={1} />}{' '}
         </>
       )}
       {errorStackComponent}

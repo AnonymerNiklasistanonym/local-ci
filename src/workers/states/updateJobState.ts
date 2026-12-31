@@ -6,7 +6,7 @@ import type { WorkerMessage } from '../messages.js';
 import type { JobState } from '../states.js';
 
 /**
- * Update the job state if a new message is received
+ * Update the job state if a new message from the connected job worker is received
  *
  * @param jobState Current job state
  * @param msg New message from worker
@@ -15,24 +15,12 @@ import type { JobState } from '../states.js';
  * @returns Updated state
  */
 export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: InternalJob, logger: Logger): JobState => {
-  //#region Do not update
-  // > Job ID of the state and the message are not the same
-  // TODO Catch here or where its needed
   if (jobState.id !== msg.jobId) {
-    //logger.warn(`Job with the ID ${msg.jobId} does not exist!`);
-    // throw Error(`Job with the ID ${msg.jobId} does not exist!`);
     return jobState;
   }
-  // > Job is not running any more
-  // TODO Why? Was it because of the logs?
-  //if (jobState.status !== 'running' && jobState.status !== 'created' && msg.type !== 'exit:worker') {
-  //  logger.warn({ msg }, 'Tried to update a job that was not running any more');
-  //  return jobState;
-  //}
-  //#endregion
-
-  //#region Update
   logger.debug({ jobId: job.id, msg });
+
+  //#region Update Job State
   switch (msg.type) {
     case 'error':
       logger.error({ jobId: job.id, msg }, 'worker encountered an error');

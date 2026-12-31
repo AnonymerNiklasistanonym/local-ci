@@ -1,25 +1,16 @@
-import type { Logger } from 'pino';
-
 import type { InternalStage } from '#local-ci/core/config/pipeline/pipeline.js';
 
 import type { CreateWorkerJobResult } from '../createJob.js';
 import type { JobState, StageState } from '../states.js';
 
 /**
- * Update the job state if a new message is received
- *
- * @param jobState Current job state
- * @param msg New message from worker
- * @param job Current job
- * @param logger Logger
- * @returns Updated state
+ * Update the stage state if a new message is received
  */
 export const updateStageState = (
   stageState: StageState,
   results: CreateWorkerJobResult[],
   jobStates: JobState[],
   stage: InternalStage,
-  _logger: Logger,
 ): StageState => {
   //#region Do not update
   // TODO rework

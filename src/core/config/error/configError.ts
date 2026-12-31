@@ -1,6 +1,6 @@
 import type { TLocalizedValidationError } from 'typebox/error';
 
-import type { ParseErrorExtended } from './readConfigFile.js';
+import type { JsoncParserErrorExtended } from './parseJsoncParserErrors.js';
 
 export type ConfigErrorType =
   | 'file-ENOENT'
@@ -13,8 +13,8 @@ export type ConfigErrorType =
 export interface ConfigErrorDetails {
   type: ConfigErrorType;
   message: string;
-  validationErrors?: TLocalizedValidationError[];
-  parseErrors?: ParseErrorExtended[];
+  typeboxValidationErrors?: TLocalizedValidationError[];
+  jsoncParseErrors?: JsoncParserErrorExtended[];
   cause?: Error;
   path: string;
 }
@@ -22,8 +22,8 @@ export interface ConfigErrorDetails {
 export class ConfigError extends Error {
   readonly type: ConfigErrorType;
   readonly path: string;
-  readonly validationErrors?: TLocalizedValidationError[];
-  readonly parseErrors?: ParseErrorExtended[];
+  readonly typeboxValidationErrors?: TLocalizedValidationError[];
+  readonly jsoncParseErrors?: JsoncParserErrorExtended[];
   override readonly cause?: Error;
 
   constructor(details: ConfigErrorDetails) {
@@ -31,8 +31,8 @@ export class ConfigError extends Error {
     this.name = 'ConfigError';
     this.type = details.type;
     this.path = details.path;
-    this.validationErrors = details.validationErrors;
-    this.parseErrors = details.parseErrors;
+    this.typeboxValidationErrors = details.typeboxValidationErrors;
+    this.jsoncParseErrors = details.jsoncParseErrors;
     this.cause = details.cause;
   }
 }

@@ -20,17 +20,18 @@ export const pipelineReducerInitialState: PipelineUiState = {
 };
 
 export type PipelineReducerAction =
-  | { type: 'run/start' }
-  | { type: 'run/suspend' }
-  | { type: 'run/resume' }
-  | { type: 'run/finish' }
+  | { type: 'error'; error: Error }
+  // TODO Implement
   | { type: 'job/retry'; jobId: string; stageId: string }
   | { type: 'job/update'; msg: WorkerMessage; job: InternalJob; logger: Logger }
+  | { type: 'reset' }
+  | { type: 'run/finish' }
+  | { type: 'run/resume' }
+  | { type: 'run/start' }
+  | { type: 'run/suspend' }
   | { type: 'stage/add'; stage: InternalStage }
   | { type: 'stage/finish'; stage: InternalStage; results: CreateWorkerJobResult[]; logger: Logger }
-  | { type: 'error'; error: Error }
-  | { type: 'stop' }
-  | { type: 'reset' };
+  | { type: 'stop' };
 
 export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerAction): PipelineUiState => {
   switch (action.type) {
@@ -90,9 +91,7 @@ export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerA
       return {
         ...state,
         pipelineState: hardFailures.length > 0 ? 'error' : 'running',
-        stageStates: state.stageStates.map((s) =>
-          updateStageState(s, action.results, state.jobStates, action.stage, action.logger),
-        ),
+        stageStates: state.stageStates.map((s) => updateStageState(s, action.results, state.jobStates, action.stage)),
       };
 
     case 'run/suspend':
