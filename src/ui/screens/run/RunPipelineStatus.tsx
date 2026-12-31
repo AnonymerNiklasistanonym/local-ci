@@ -21,7 +21,12 @@ const stageLabel = (stage: StageState): string => {
   return `${stage.id} ${stage.name}${duration}`;
 };
 
-const StatusStage = ({ stage, isActive }: { stage: StageState; isActive: boolean }) => {
+interface StatusStageProps {
+  stage: StageState;
+  isActive: boolean;
+}
+
+const StatusStage = ({ stage, isActive }: StatusStageProps) => {
   return (
     <Box flexDirection="row" flexShrink={0}>
       <Text color={'gray'} bold inverse={isActive}>
@@ -43,7 +48,13 @@ const StatusStage = ({ stage, isActive }: { stage: StageState; isActive: boolean
   );
 };
 
-const StatusJob = ({ jobId, job, isActive }: { jobId: string; job: JobState; isActive: boolean }) => {
+interface StatusJobProps {
+  jobId: string;
+  job: JobState;
+  isActive: boolean;
+}
+
+const StatusJob = ({ jobId, job, isActive }: StatusJobProps) => {
   return (
     <Box flexDirection="row" flexShrink={0}>
       <Text color={'gray'} inverse={isActive}>

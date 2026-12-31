@@ -42,6 +42,10 @@ export const copyLogs = (jobStage: JobState, showTimestamps: boolean, stripAnsiS
               return `<EXIT: ${message.exitCode} | ${humanTimeDuration(message.timeMsWorker)}>`;
             case 'start:command':
               return `$ ${message.parsedCommand} [${createCommandInfo(message)}]`;
+            case 'resume:command':
+              return `<RESUME ${humanTimeDuration(message.timeMsSuspended)}>`;
+            case 'suspend:command':
+              return `<SUSPEND>`;
             case 'stdout':
             case 'stderr':
               const updatedMessage = stripAnsiSymbols ? stripVTControlCharacters(message) : message;

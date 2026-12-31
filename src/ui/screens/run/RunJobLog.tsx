@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
 import { humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
+import { statusColor } from '#local-ci/ui/constants/status.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import type { WorkerLog } from '#local-ci/workers/messages.js';
 
@@ -85,6 +86,15 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
           {humanTimeDuration(message.timeMsCommands)}
         </Text>
       </>
+    ) : type === 'resume:command' ? (
+      <>
+        <Badge color={statusColor['suspended']}>{t('logs-resume-command')}</Badge>
+        <Text color="gray" dimColor>
+          {humanTimeDuration(message.timeMsSuspended)}
+        </Text>
+      </>
+    ) : type === 'suspend:command' ? (
+      <Badge color={statusColor['suspended']}>{t('logs-suspend-command')}</Badge>
     ) : type === 'error' ? (
       <Badge color="red">
         {t('logs-error-message', {
@@ -92,7 +102,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
         })}
       </Badge>
     ) : type === 'abort' ? (
-      <Badge color="cyan">
+      <Badge color={statusColor['abort']}>
         {t('logs-abort-message', {
           message: typeof message.reason === 'string' ? `: ${message.reason}` : '',
         })}

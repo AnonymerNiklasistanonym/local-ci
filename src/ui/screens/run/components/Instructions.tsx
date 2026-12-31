@@ -56,6 +56,11 @@ export function Instructions({ interactive, pipelineState, presetName }: Instruc
         i {t('instructions-switch-interactive-mode')} [<InteractiveToString interactive={interactive} />]
       </Text>
     ),
+    (pipelineState === 'running' || pipelineState === 'suspended') && (
+      <Text key="toggle-pause-resume" dimColor>
+        p {pipelineState === 'running' ? t('instructions-toggle-pause') : t('instructions-toggle-resume')}
+      </Text>
+    ),
     <Text key="version" dimColor>
       [v{pkg.version} ({presetName})]
     </Text>,

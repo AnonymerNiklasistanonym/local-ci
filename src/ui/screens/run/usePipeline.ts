@@ -98,8 +98,8 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
             logger.debug({ results }, 'All promises were setteled (filtered)');
 
             const next = dispatchPipelineStateNext({ logger, results, stage, type: 'stage/finish' });
-            logger.debug({ next, shouldStop: next.shouldStop }, 'Should stop?');
-            if (next.shouldStop) {
+            if (next.pipelineState === 'error') {
+              logger.debug({ next }, 'Stop pipeline after encountering an error');
               return;
             }
 
@@ -168,5 +168,16 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
     progress,
     reset,
     stageStates: pipelineState.stageStates,
+    toggleSuspend: () => {
+      if (pipelineState.pipelineState === 'suspended' || pipelineState.pipelineState === 'running') {
+        const running = pipelineState.pipelineState === 'running';
+        logger.debug(running ? 'Suspend workers' : 'Resume workers');
+        dispatchPipelineState(running ? { type: 'run/suspend' } : { type: 'run/resume' });
+        for (const worker of workersRef.current) {
+          // oxlint-disable-next-line unicorn/require-post-message-target-origin
+          worker.postMessage(running ? { type: 'suspend' } : { type: 'resume' });
+        }
+      }
+    },
   };
 }

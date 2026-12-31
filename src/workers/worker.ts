@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import type { ChildProcess } from 'child_process';
 import { parentPort, threadId, workerData } from 'worker_threads';
 
 import { stamp } from 'liepoch';
@@ -15,11 +16,14 @@ import type {
   WorkerExitMessage,
   WorkerLog,
   WorkerMessage,
+  WorkerResumeMessage,
   WorkerStartMessage,
+  WorkerSuspendMessage,
 } from './messages.js';
 import { logToFile } from './worker/logToFile.js';
 import { parseCommand } from './worker/parseCommand.js';
 import { spawnChildProcess } from './worker/spawnChildProcess.js';
+import { resume, suspend } from './worker/supend.js';
 
 // Get data with which the worker is started
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -51,6 +55,10 @@ const onExit = async (exitCode = 0) => {
 const startedAtGlobal = performance.now();
 
 const logs: WorkerLog[] = [];
+
+let currentChild: undefined | ChildProcess;
+let suspendNextChild = false;
+let startedAtSuspend: undefined | number = undefined;
 
 const main = async (): Promise<number> => {
   const startedAt = performance.now();
@@ -117,12 +125,18 @@ const main = async (): Promise<number> => {
           shell,
           spawnLockBuffer,
         });
+        currentChild = child;
 
         if (child.stdout === null) {
           throw Error('spawned process stdout was null');
         }
         if (child.stderr === null) {
           throw Error('spawned process stderr was null');
+        }
+
+        if (suspendNextChild) {
+          startedAtSuspend = performance.now();
+          suspend(child);
         }
 
         child.stdout.on('data', async (d: Buffer) => {
@@ -226,6 +240,44 @@ parentPort?.on('message', async (msg) => {
       } satisfies WorkerAbortMessage),
     );
     await onExit(1);
+  }
+
+  if (msg.type === 'resume') {
+    await log('resume');
+    if (currentChild) {
+      resume(currentChild);
+    } else {
+      suspendNextChild = false;
+    }
+    logs.push(
+      await send({
+        jobId,
+        log: [
+          stamp(),
+          'resume:command',
+          { timeMsSuspended: startedAtSuspend ? performance.now() - startedAtSuspend : -1 },
+        ],
+        type: 'resume',
+      } satisfies WorkerResumeMessage),
+    );
+  }
+
+  if (msg.type === 'suspend') {
+    await log('suspend');
+    if (currentChild) {
+      startedAtSuspend = performance.now();
+      suspend(currentChild);
+    } else {
+      suspendNextChild = true;
+    }
+    logs.push(
+      await send({
+        jobId,
+        // TODO
+        log: [stamp(), 'suspend:command', { timeMsSuspended: 0 }],
+        type: 'suspend',
+      } satisfies WorkerSuspendMessage),
+    );
   }
 });
 

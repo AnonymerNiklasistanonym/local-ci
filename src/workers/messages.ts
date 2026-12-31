@@ -27,6 +27,8 @@ export type WorkerLog =
   | [Timestamp, 'exit:worker', { exitCode: number; timeMsWorker: number }]
   | [Timestamp, 'error', { errorMessage: string }]
   | [Timestamp, 'start:command', ShellInfo]
+  | [Timestamp, 'resume:command', { timeMsSuspended: number }]
+  | [Timestamp, 'suspend:command', {}]
   | [
       Timestamp,
       'exit:command',
@@ -69,6 +71,16 @@ export type ExitCommandsMessage = JobScoped & {
   log: WorkerLogOf<'exit:commands'>;
 };
 
+export type WorkerResumeMessage = JobScoped & {
+  type: 'resume';
+  log: WorkerLogOf<'resume:command'>;
+};
+
+export type WorkerSuspendMessage = JobScoped & {
+  type: 'suspend';
+  log: WorkerLogOf<'suspend:command'>;
+};
+
 export type WorkerAbortMessage = JobScoped & {
   type: 'abort';
   log: WorkerLogOf<'abort'>;
@@ -88,6 +100,8 @@ export type WorkerMessage =
   | ExitCommandMessage
   | ExitCommandsMessage
   | WorkerExitMessage
+  | WorkerResumeMessage
+  | WorkerSuspendMessage
   | WorkerAbortMessage
   | WorkerErrorMessage;
 //#endregion

@@ -1,7 +1,7 @@
 import type { WorkerLog } from './messages.js';
 
 /** Tracked status of a command/job or a stage (warning means it failed but was allowed to) */
-export type WorkerStatus = 'created' | 'running' | 'success' | 'warning' | 'error' | 'abort';
+export type WorkerStatus = 'created' | 'suspended' | 'running' | 'success' | 'warning' | 'error' | 'abort';
 
 interface WorkerState {
   /** Unique ID of the worker */
@@ -38,4 +38,4 @@ export interface StageState extends WorkerState {
   startDate?: number;
 }
 
-export type PipelineState = 'success' | 'fail' | 'warning' | 'error' | 'running' | 'skipped' | undefined;
+export type PipelineState = 'success' | 'fail' | 'warning' | 'error' | 'running' | 'suspended' | 'skipped' | undefined;

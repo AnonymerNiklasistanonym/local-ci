@@ -26,7 +26,7 @@ interface RunViewProps extends GenericViewProps {
 export function RunView({ config, fullscreen, interactive, logFilePrefix, logger, timestamps, preset }: RunViewProps) {
   const { columns } = useWindowSize();
   const { t } = useTranslation();
-  const { jobStates, pipelineState, progress, stageStates, reset } = usePipeline({
+  const { jobStates, pipelineState, progress, stageStates, reset, toggleSuspend } = usePipeline({
     logFilePrefix,
     logger,
     shells: (config.presets && preset in config.presets && config.presets[preset].shells) || undefined,
@@ -119,6 +119,11 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         }
         return { id };
       });
+    }
+    // Press p to toggle pause
+    if (input === 'p') {
+      logger.debug(`User pressed ${input} to toggle pause of the pipeline`);
+      toggleSuspend();
     }
     // Press r to restart
     if (input === 'r') {
