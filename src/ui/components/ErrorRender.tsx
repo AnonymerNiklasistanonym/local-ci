@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import { useMemo } from 'react';
 
 import { ConfigError } from '#local-ci/core/config/configError.js';
+import pkg from '#root/package.json' with { type: 'json' };
 
 interface ErrorRenderProps {
   error: Error | ConfigError;
@@ -71,6 +72,11 @@ export function ErrorRender({ error }: ErrorRenderProps) {
         </>
       )}
       {errorStackComponent}
+      <Box paddingTop={1}>
+        <Text>
+          {pkg.name} (v{pkg.version})
+        </Text>
+      </Box>
     </Box>
   );
 }
