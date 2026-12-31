@@ -56,5 +56,7 @@ for (const config of [
     ],
     root: './src',
     target: 'bun', // allow Node.js built-in modules,
+    // TODO Find a way to build it cross platform or build it at least on Windows
+    external: ['ntsuspend'], // platform specific module
     ...config,
   });
