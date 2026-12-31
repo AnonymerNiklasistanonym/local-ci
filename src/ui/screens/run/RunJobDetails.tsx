@@ -46,6 +46,7 @@ export const RunJobDetails = ({
           instructions={<InstructionsTerminal heightOffset={heightOffset} showMaximized={showMaximized} />}
           height={rows - heightView}
           inProgress={activeJob.status === 'running'}
+          showMaximized={showMaximized}
         >
           {activeJob.logs.map((log, i) => (
             <RunJobLog key={i} log={log} showTimestamps={showTimestamps} />

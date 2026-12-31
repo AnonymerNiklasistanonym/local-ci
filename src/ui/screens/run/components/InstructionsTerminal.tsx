@@ -15,7 +15,7 @@ export function InstructionsTerminal({ heightOffset, showMaximized: maximized }:
       ↑ ↓ {t('instructions-terminal-logs-scroll')}
     </Text>,
     <Text key="copy-logs" dimColor>
-      l {t('instructions-terminal-copy-logs')}
+      c {t('instructions-terminal-copy-logs')}
     </Text>,
     // TODO Implement
     //interactive && (

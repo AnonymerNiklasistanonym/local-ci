@@ -132,6 +132,8 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
 
     if (input === 'r') {
       logger.debug(`User pressed ${input} to restart the pipeline`);
+      setActiveJobTracker(undefined);
+      setShowTerminalComponentMaximized(false);
       reset();
     }
 
@@ -206,9 +208,9 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
     //#endregion
 
     //#region Active Job Keyboard Shortcuts
-    if (activeJob && input.toLowerCase() === 'l' && activeJob) {
+    if (activeJob && input.toLowerCase() === 'c' && activeJob) {
       logger.debug(`User pressed ${input} to copy the current logs`);
-      copyLogs(activeJob, showTimestamps, input === 'l', verbose);
+      copyLogs(activeJob, showTimestamps, input === 'c', verbose);
     }
 
     if (activeJob && input === 't') {

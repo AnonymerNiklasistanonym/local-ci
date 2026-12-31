@@ -32,6 +32,7 @@ interface TerminalWindowProps {
   height: number;
   /** The text (for example logs) to be rendered inside the window */
   children: ReactNode;
+  showMaximized: boolean;
 }
 
 export const TerminalWindow = ({
@@ -44,50 +45,62 @@ export const TerminalWindow = ({
   instructions,
   status,
   title,
+  showMaximized,
 }: TerminalWindowProps) => {
   const { columns } = useWindowSize();
 
-  return (
-    <Box flexDirection="column" borderStyle="round" borderColor={color} width={columns} paddingX={1}>
-      {/* Title bar */}
-      <Box justifyContent="space-between">
-        <Box flexDirection="row" columnGap={2}>
-          <Box flexDirection="row" columnGap={1}>
-            {inProgress && <Spinner type="dots14" />}
-            {id && (
-              <Text bold color="gray">
-                {id}
-              </Text>
-            )}
-            <Text bold color={color}>
-              {title}
+  const titleBar = (
+    <Box justifyContent="space-between" flexShrink={0}>
+      <Box flexDirection="row" columnGap={2} flexShrink={0}>
+        <Box flexDirection="row" columnGap={1} flexShrink={0}>
+          {inProgress && <Spinner type="dots14" />}
+          {id && (
+            <Text bold color="gray">
+              {id}
             </Text>
-          </Box>
-          {instructions}
+          )}
+          <Text bold color={color}>
+            {title}
+          </Text>
         </Box>
-        {((info && info.length > 0) || status) && (
-          <Box flexDirection="row" columnGap={1}>
-            {info && info.length > 0 && (
-              <Text bold color="gray">
-                [{info.join(', ')}]
-              </Text>
-            )}
-            {status && (
-              <Text bold color="gray">
-                {status}
-              </Text>
-            )}
-          </Box>
-        )}
+        {instructions}
       </Box>
-      {/* Separator */}
-      <Divider width={columns - 4} color={color} />
-      {/* Content */}
-      <Box flexDirection="column">
-        <Scrollable height={height - 4} followTail>
-          {children}
-        </Scrollable>
-      </Box>
+      {((info && info.length > 0) || status) && (
+        <Box flexDirection="row" columnGap={1} flexShrink={0}>
+          {info && info.length > 0 && (
+            <Text bold color="gray">
+              [{info.join(', ')}]
+            </Text>
+          )}
+          {status && (
+            <Text bold color="gray">
+              {status}
+            </Text>
+          )}
+        </Box>
+      )}
+    </Box>
+  );
+  const divider = <Divider width={showMaximized ? columns : columns - 4} color={color} />;
+  const content = (
+    <Box flexDirection="column">
+      <Scrollable height={showMaximized ? height - 2 : height - 4} followTail isActive>
+        {children}
+      </Scrollable>
+    </Box>
+  );
+
+  return showMaximized ? (
+    <Box flexDirection="column" width={columns}>
+      {titleBar}
+      {divider}
+      {content}
+    </Box>
+  ) : (
+    <Box flexDirection="column" borderStyle="round" borderColor={color} width={columns} paddingX={1}>
+      {titleBar}
+      {divider}
+      {content}
     </Box>
   );
 };
