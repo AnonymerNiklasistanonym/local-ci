@@ -11,13 +11,9 @@ interface ElapsedTimeProps {
 }
 
 export const ElapsedTime = ({ startTimeMs }: ElapsedTimeProps) => {
-  const [elapsedTimeMs, setElapsedTimeMs] = useState(0);
+  const [elapsedTimeMs, setElapsedTimeMs] = useState(() => performance.now() - startTimeMs);
 
   useEffect(() => {
-    // Initial elapsed time
-    // TODO Fix later
-    // oxlint-disable-next-line react/set-state-in-effect
-    setElapsedTimeMs(performance.now() - startTimeMs);
     // Fast updates for the first second (every 50ms)
     let timer = setInterval(() => {
       setElapsedTimeMs(performance.now() - startTimeMs);
@@ -31,7 +27,6 @@ export const ElapsedTime = ({ startTimeMs }: ElapsedTimeProps) => {
       // More than one second so the timer is guaranteed to be 1s and not e.g. 989ms
     }, 1100);
 
-    // Clean up on unmount
     return () => {
       clearInterval(timer);
       clearTimeout(slowTimer);
