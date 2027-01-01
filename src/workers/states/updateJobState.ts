@@ -2,7 +2,7 @@ import type { Logger } from 'pino';
 
 import type { InternalJob } from '#local-ci/core/config/pipeline/pipeline.js';
 
-import type { WorkerMessage } from '../messages.js';
+import type { WorkerMessage } from '../messages/message.js';
 import type { JobState } from '../states.js';
 
 /**
@@ -30,10 +30,10 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
         logs: [...jobState.logs, msg.log],
         status: 'error',
       };
-    case 'start:worker':
+    case 'start':
       // Append logs in case its a new run
       return { ...jobState, logs: [...jobState.logs, msg.log], progress: 0, status: 'created' };
-    case 'start:command':
+    case 'command:start':
       return { ...jobState, logs: [...jobState.logs, msg.log], status: 'running' };
     case 'stdout':
     case 'stderr':
@@ -41,14 +41,14 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
         ...jobState,
         logs: [...jobState.logs, msg.log],
       };
-    case 'exit:command':
+    case 'command:exit':
       const [, , { progress }] = msg.log;
       return {
         ...jobState,
         logs: [...jobState.logs, msg.log],
         progress,
       };
-    case 'exit:commands':
+    case 'commands:exit':
       const [, , { exitCodeCommands }] = msg.log;
       return {
         ...jobState,
@@ -56,7 +56,7 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
         logs: [...jobState.logs, msg.log],
         status: exitCodeCommands === 0 ? 'success' : job.allowedToFail ? 'warning' : 'error',
       };
-    case 'exit:worker':
+    case 'exit':
       const [, , { timeMsWorker }] = msg.log;
       return {
         ...jobState,

@@ -5,7 +5,7 @@ import type { Logger } from 'pino';
 import type { InternalJob } from '#local-ci/core/config/pipeline/pipeline.js';
 
 import { createWorker } from './create.js';
-import type { WorkerMessage } from './messages.js';
+import type { WorkerMessage } from './messages/message.js';
 
 export interface CreateWorkerJobResult {
   code?: number;
@@ -60,14 +60,14 @@ export const createWorkerJob = (
 
     worker.on('message', (msg: WorkerMessage) => {
       logger.debug({ id: job.id, type: msg.type }, 'Worker: message');
-      if (msg.type === 'exit:worker') {
+      if (msg.type === 'exit') {
         const [, , { exitCode }] = msg.log;
-        logger.debug({ exitCode, id: job.id }, 'Worker: exit:worker');
+        logger.debug({ exitCode, id: job.id }, 'Worker: exit');
         workerExitCode = exitCode;
       }
-      if (msg.type === 'exit:commands') {
+      if (msg.type === 'commands:exit') {
         const [, , { exitCodeCommands }] = msg.log;
-        logger.debug({ exitCodeCommands, id: job.id }, 'Worker: exit:commands');
+        logger.debug({ exitCodeCommands, id: job.id }, 'Worker: commands:exit');
         commandsExitCode = exitCodeCommands;
       }
       if (msg.type === 'error') {

@@ -8,9 +8,10 @@ interface ElapsedTimeProps {
    * (Date.now())
    */
   startTimeMs: number;
+  parenthesis?: boolean;
 }
 
-export const ElapsedTime = ({ startTimeMs }: ElapsedTimeProps) => {
+export const ElapsedTime = ({ startTimeMs, parenthesis = false }: ElapsedTimeProps) => {
   const [elapsedTimeMs, setElapsedTimeMs] = useState(() => performance.now() - startTimeMs);
 
   useEffect(() => {
@@ -33,5 +34,6 @@ export const ElapsedTime = ({ startTimeMs }: ElapsedTimeProps) => {
     };
   }, [startTimeMs]);
 
-  return humanTimeDuration(elapsedTimeMs);
+  const elapsedTime = humanTimeDuration(elapsedTimeMs);
+  return parenthesis ? `(${elapsedTime})` : elapsedTime;
 };

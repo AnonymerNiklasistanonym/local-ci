@@ -40,6 +40,7 @@
   "message-pipeline-manual-exit-quit": "Pipeline was manually quit",
   "message-pipeline-manual-exit-skip": "Pipeline was manually skipped",
   "message-pipeline-state": {
+    "abort": "Abort",
     "error": "Error",
     "fail": "Fail",
     "running": "Running",

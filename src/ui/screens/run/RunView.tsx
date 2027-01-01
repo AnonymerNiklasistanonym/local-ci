@@ -4,19 +4,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
-import { name } from '#local-ci/core/info/index.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
 import { Line } from '#local-ci/ui/components/Line.js';
-import { LineWithLabel } from '#local-ci/ui/components/LineWithLabel.js';
 import { ManualExit } from '#local-ci/ui/components/ManualExit.js';
 import { statusColor } from '#local-ci/ui/constants/status.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import { progressBarTheme } from '#local-ci/ui/theme/index.js';
-import pkg from '#root/package.json' with { type: 'json' };
 
 import { Instructions } from './components/Instructions.js';
+import { Separator } from './components/Separator.js';
 import { copyLogs } from './helper/copyLogs.js';
-import { createJobStateDisplayName } from './helper/state.js';
+import { createJobStateDisplayName } from './helper/state/info.js';
 import { RunJobDetails } from './RunJobDetails.js';
 import { RunJobLog } from './RunJobLog.js';
 import { RunPipelineStatus } from './RunPipelineStatus.js';
@@ -29,12 +27,14 @@ interface RunViewProps extends GenericViewProps {
 export function RunView({ config, fullscreen, interactive, logFilePrefix, logger, timestamps, preset }: RunViewProps) {
   const { columns } = useWindowSize();
   const { t } = useTranslation();
-  const { jobStates, pipelineState, progress, stageStates, reset, retryJob, toggleSuspend } = usePipeline({
-    logFilePrefix,
-    logger,
-    shells: (config.presets && preset in config.presets && config.presets[preset].shells) || undefined,
-    stages: config.pipeline.internalStages,
-  });
+  const { jobStates, pipelineState, progress, stageStates, reset, retryJob, toggleSuspend, currentStage } = usePipeline(
+    {
+      logFilePrefix,
+      logger,
+      shells: (config.presets && preset in config.presets && config.presets[preset].shells) || undefined,
+      stages: config.pipeline.internalStages,
+    },
+  );
   const { exit } = useApp();
 
   const [activeJobTracker, setActiveJobTracker] = useState<{ id: string } | undefined>(undefined);
@@ -77,11 +77,25 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
             ))}
           {/* Print status at the end in case the terminal overflows which hides the status */}
           {/* Print stage status to the console after exiting the interactive render process */}
-          {showAdditionalOutputOnExit && <RunPipelineStatus jobs={jobStates} stages={stageStates} />}
+          {showAdditionalOutputOnExit && (
+            <>
+              <RunPipelineStatus jobs={jobStates} stages={stageStates} currentStage={currentStage} />
+              <Separator configName={config.displayName} presetName={preset} pipelineState={pipelineState} />
+            </>
+          )}
         </>,
         { columns: process.stdout.columns },
       ),
-    [showAdditionalOutputOnExit, jobStates, stageStates, timestamps],
+    [
+      config.displayName,
+      preset,
+      pipelineState,
+      currentStage,
+      jobStates,
+      showAdditionalOutputOnExit,
+      stageStates,
+      timestamps,
+    ],
   );
 
   const exitView = useCallback(() => {
@@ -324,19 +338,17 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
               </Box>
             )}
             {/* Stages & Jobs */}
-            <RunPipelineStatus jobs={jobStates} stages={stageStates} activeJob={activeJob} />
+            <RunPipelineStatus
+              jobs={jobStates}
+              stages={stageStates}
+              activeJob={activeJob}
+              currentStage={currentStage}
+            />
 
             {/* Divider and instructions */}
             {showInstructions && (
               <Box flexDirection="column">
-                <LineWithLabel
-                  prefix={`${config.displayName}: ${preset}`}
-                  prefixColor={'gray'}
-                  suffix={`${name} v${pkg.version} [h]`}
-                  suffixColor={'gray'}
-                  label={t(`message-pipeline-state.${pipelineState}`)}
-                  labelColor={pipelineState ? statusColor[pipelineState] : undefined}
-                />
+                <Separator configName={config.displayName} presetName={preset} pipelineState={pipelineState} />
                 {help && <Instructions interactive={interactiveState} pipelineState={pipelineState} />}
               </Box>
             )}

@@ -9,6 +9,7 @@ interface RunPipelineStatusProps {
   stages: StageState[];
   jobs: JobState[];
   activeJob?: JobState;
+  currentStage?: string;
 }
 
 /** Render a stage label to a plain string purely for measurement. */
@@ -23,16 +24,17 @@ const stageLabel = (stage: StageState): string => {
 
 interface StatusStageProps {
   stage: StageState;
+  isCurrentStage: boolean;
   isActive: boolean;
 }
 
-const StatusStage = ({ stage, isActive }: StatusStageProps) => {
+const StatusStage = ({ stage, isActive, isCurrentStage }: StatusStageProps) => {
   return (
     <Box flexDirection="row" flexShrink={0}>
-      <Text color={'gray'} bold inverse={isActive}>
+      <Text color={'gray'} bold={!isCurrentStage} inverse={isActive}>
         {stage.id}
       </Text>
-      <Text color={statusColor[stage.status]} bold inverse={isActive}>
+      <Text color={statusColor[stage.status]} bold={!isCurrentStage} inverse={isActive}>
         {' '}
         {stage.name}
       </Text>
@@ -74,7 +76,7 @@ const StatusJob = ({ jobId, job, isActive }: StatusJobProps) => {
   );
 };
 
-export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatusProps) => {
+export const RunPipelineStatus = ({ stages, jobs, activeJob, currentStage }: RunPipelineStatusProps) => {
   const { columns } = useWindowSize();
 
   // Longest stage label determines the fixed left column width (plus the gap)
@@ -92,7 +94,7 @@ export const RunPipelineStatus = ({ stages, jobs, activeJob }: RunPipelineStatus
           <Box flexDirection="row" key={indexStage}>
             {/* Fixed width stage */}
             <Box width={stageColWidth} flexShrink={0} marginRight={3}>
-              <StatusStage stage={stage} isActive={isStageActive} />
+              <StatusStage stage={stage} isActive={isStageActive} isCurrentStage={currentStage === stage.id} />
             </Box>
 
             {/* Remaining width jobs (wraps) */}

@@ -6,20 +6,8 @@ import { parentPort, threadId, workerData } from 'worker_threads';
 import { stamp } from 'liepoch';
 
 import type { WorkerData } from './data.js';
-import type {
-  CommandOutputMessage,
-  ExitCommandMessage,
-  ExitCommandsMessage,
-  StartCommandMessage,
-  WorkerAbortMessage,
-  WorkerErrorMessage,
-  WorkerExitMessage,
-  WorkerLog,
-  WorkerMessage,
-  WorkerResumeMessage,
-  WorkerStartMessage,
-  WorkerSuspendMessage,
-} from './messages.js';
+import type { WorkerLog } from './messages/log.js';
+import type { WorkerMessage } from './messages/message.js';
 import { logToFile } from './worker/logToFile.js';
 import { parseCommand } from './worker/parseCommand.js';
 import { spawnChildProcess } from './worker/spawnChildProcess.js';
@@ -44,9 +32,9 @@ const onExit = async (exitCode = 0) => {
   logs.push(
     await send({
       jobId,
-      log: [stamp(), 'exit:worker', { exitCode, timeMsWorker: performance.now() - startedAtGlobal }],
-      type: 'exit:worker',
-    } satisfies WorkerExitMessage),
+      log: [stamp(), 'exit', { exitCode, timeMsWorker: performance.now() - startedAtGlobal }],
+      type: 'exit',
+    }),
   );
   await log('exit');
   process.exit(exitCode);
@@ -65,9 +53,9 @@ const main = async (): Promise<number> => {
   logs.push(
     await send({
       jobId,
-      log: [stamp(), 'start:worker', { allowedToFail, threadId }],
-      type: 'start:worker',
-    } satisfies WorkerStartMessage),
+      log: [stamp(), 'start', { allowedToFail, threadId }],
+      type: 'start',
+    }),
   );
 
   try {
@@ -98,7 +86,7 @@ const main = async (): Promise<number> => {
           jobId,
           log: [
             stamp(),
-            'start:command',
+            'command:start',
             {
               args,
               commands: internalCommands.length,
@@ -111,8 +99,8 @@ const main = async (): Promise<number> => {
               shell,
             },
           ],
-          type: 'start:command',
-        } satisfies StartCommandMessage),
+          type: 'command:start',
+        }),
       );
 
       await log('spawn command', { args, customShell: shell, cwd, file, shell });
@@ -145,7 +133,7 @@ const main = async (): Promise<number> => {
               jobId,
               log: [stamp(), 'stdout', d.toString()],
               type: 'stdout',
-            } satisfies CommandOutputMessage),
+            }),
           );
         });
         child.stderr.on('data', async (d: Buffer) => {
@@ -154,7 +142,7 @@ const main = async (): Promise<number> => {
               jobId,
               log: [stamp(), 'stderr', d.toString()],
               type: 'stderr',
-            } satisfies CommandOutputMessage),
+            }),
           );
         });
 
@@ -164,7 +152,7 @@ const main = async (): Promise<number> => {
               jobId,
               log: [stamp(), 'error', { errorMessage: err instanceof Error ? err.message : JSON.stringify(err) }],
               type: 'error',
-            } satisfies WorkerErrorMessage),
+            }),
           );
           await onExit(1);
         });
@@ -175,7 +163,7 @@ const main = async (): Promise<number> => {
               jobId,
               log: [
                 stamp(),
-                'exit:command',
+                'command:exit',
                 {
                   allowedToFail,
                   exitCodeCommand: code ?? 0,
@@ -183,8 +171,8 @@ const main = async (): Promise<number> => {
                   timeMsCommand: performance.now() - startedAtCommand,
                 },
               ],
-              type: 'exit:command',
-            } satisfies ExitCommandMessage),
+              type: 'command:exit',
+            }),
           );
           resolve(code ?? 0);
         });
@@ -206,14 +194,14 @@ const main = async (): Promise<number> => {
         jobId,
         log: [
           stamp(),
-          'exit:commands',
+          'commands:exit',
           {
             exitCodeCommands: finalExitCode,
             timeMsCommands: performance.now() - startedAt,
           },
         ],
-        type: 'exit:commands',
-      } satisfies ExitCommandsMessage),
+        type: 'commands:exit',
+      }),
     );
     await log('done');
     return finalExitCode;
@@ -223,7 +211,7 @@ const main = async (): Promise<number> => {
         jobId,
         log: [stamp(), 'error', { errorMessage: err instanceof Error ? err.message : JSON.stringify(err) }],
         type: 'error',
-      } satisfies WorkerErrorMessage),
+      }),
     );
     return 1;
   }
@@ -237,7 +225,7 @@ parentPort?.on('message', async (msg) => {
         jobId,
         log: [stamp(), 'abort', { reason: msg.reason ?? undefined }],
         type: 'abort',
-      } satisfies WorkerAbortMessage),
+      }),
     );
     await onExit(1);
   }
@@ -252,13 +240,9 @@ parentPort?.on('message', async (msg) => {
     logs.push(
       await send({
         jobId,
-        log: [
-          stamp(),
-          'resume:command',
-          { timeMsSuspended: startedAtSuspend ? performance.now() - startedAtSuspend : -1 },
-        ],
+        log: [stamp(), 'resume', { timeMsSuspended: startedAtSuspend ? performance.now() - startedAtSuspend : -1 }],
         type: 'resume',
-      } satisfies WorkerResumeMessage),
+      }),
     );
   }
 
@@ -274,9 +258,9 @@ parentPort?.on('message', async (msg) => {
       await send({
         jobId,
         // TODO
-        log: [stamp(), 'suspend:command', { timeMsSuspended: 0 }],
+        log: [stamp(), 'suspend', { timeMsSuspended: 0 }],
         type: 'suspend',
-      } satisfies WorkerSuspendMessage),
+      }),
     );
   }
 });

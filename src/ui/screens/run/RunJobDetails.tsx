@@ -1,12 +1,13 @@
 import { Box, Text, useWindowSize } from 'ink';
+import { Fragment } from 'react/jsx-runtime';
 
+import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
 import { ElapsedTime } from '#local-ci/ui/components/ElapsedTime.js';
 import { TerminalWindow } from '#local-ci/ui/components/TerminalWindow.js';
 import { statusColor, statusIcon } from '#local-ci/ui/constants/status.js';
 import type { JobState } from '#local-ci/workers/states.js';
 
 import { InstructionsTerminal } from './components/InstructionsTerminal.js';
-import { createJobStateInfo } from './helper/state.js';
 import { RunJobLog } from './RunJobLog.js';
 
 interface RunJobDetailsProps {
@@ -30,40 +31,45 @@ export const RunJobDetails = ({
   const { rows } = useWindowSize();
   return (
     <Box flexDirection="column">
-      {activeJob.logs.length === 0 ? (
-        <Text dimColor>Waiting for output...</Text>
-      ) : (
-        <TerminalWindow
-          color={statusColor[activeJob.status]}
-          title={activeJob.name ?? ''}
-          id={activeJob.id}
-          info={activeJob.status === 'running' ? undefined : createJobStateInfo(activeJob)}
-          status={
-            activeJob.status === 'running' && activeJob.startTimeMs !== undefined ? (
-              <ElapsedTime startTimeMs={activeJob.startTimeMs} />
-            ) : (
-              statusIcon[activeJob.status]
-            )
-          }
-          instructions={
-            showHelp && (
-              <InstructionsTerminal
-                activeJobStatus={activeJob.status}
-                heightOffset={heightOffset}
-                showMaximized={showMaximized}
-              />
-            )
-          }
-          height={rows - heightView}
-          inProgress={activeJob.status === 'running'}
-          showMaximized={showMaximized}
-          showHelp={showHelp}
-        >
-          {activeJob.logs.map((log, i) => (
-            <RunJobLog key={i} log={log} showTimestamps={showTimestamps} />
+      <TerminalWindow
+        color={statusColor[activeJob.status]}
+        // oxlint-disable-next-line typescript/no-base-to-string
+        title={[
+          activeJob.name,
+          activeJob.timeWorkerMs ? `(${humanTimeDuration(activeJob.timeWorkerMs)})` : null,
+          !activeJob.timeWorkerMs && activeJob.startTimeMs ? (
+            <ElapsedTime startTimeMs={activeJob.startTimeMs} parenthesis />
+          ) : null,
+        ]
+          .filter(Boolean)
+          .map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              {part}
+            </Fragment>
           ))}
-        </TerminalWindow>
-      )}
+        id={activeJob.id}
+        status={statusIcon[activeJob.status]}
+        instructions={
+          showHelp && (
+            <InstructionsTerminal
+              activeJobStatus={activeJob.status}
+              heightOffset={heightOffset}
+              showMaximized={showMaximized}
+            />
+          )
+        }
+        height={rows - heightView}
+        inProgress={activeJob.status === 'running'}
+        showMaximized={showMaximized}
+        showHelp={showHelp}
+      >
+        {activeJob.logs.length === 0 ? (
+          <Text dimColor>Waiting for output...</Text>
+        ) : (
+          activeJob.logs.map((log, i) => <RunJobLog key={i} log={log} showTimestamps={showTimestamps} />)
+        )}
+      </TerminalWindow>
     </Box>
   );
 };

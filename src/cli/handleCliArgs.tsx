@@ -8,7 +8,7 @@ import type { Logger } from 'pino';
 
 import { name } from '#local-ci/core/info/index.js';
 import { createLogger } from '#local-ci/core/logger/index.js';
-import { getTimeStampHour } from '#local-ci/core/utils/fileTimeStamp.js';
+import { getTimeStampHour } from '#local-ci/core/utils/getTimeStampHour.js';
 import { PRODUCTION } from '#local-ci/env.js';
 import { initI18n } from '#local-ci/i18n/index.js';
 import { App } from '#local-ci/ui/App.js';

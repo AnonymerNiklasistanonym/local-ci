@@ -3,10 +3,10 @@ import { Box, Text } from 'ink';
 import { useTranslation } from 'react-i18next';
 
 import { humanTimeDuration } from '#local-ci/core/utils/humanTimeDuration.js';
-import { humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
+import { HUMAN_TIMESTAMP_LABEL_LENGTH, humanTimestamp } from '#local-ci/core/utils/humanTimestamp.js';
 import { statusColor } from '#local-ci/ui/constants/status.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
-import type { WorkerLog } from '#local-ci/workers/messages.js';
+import type { WorkerLog } from '#local-ci/workers/messages/log.js';
 
 interface RunJobLogProps {
   log: WorkerLog;
@@ -20,7 +20,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
 
   const timestampPrefix = showTimestamps ? (
     <Text color="gray" dimColor>
-      {humanTimestamp(timestamp)}
+      {humanTimestamp(timestamp).padEnd(HUMAN_TIMESTAMP_LABEL_LENGTH + 5, ' ')}
     </Text>
   ) : null;
   const verboseInfo = verbose ? (
@@ -29,12 +29,12 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
     </Text>
   ) : null;
 
-  if (!verbose && type === 'exit:commands') {
+  if (!verbose && type === 'commands:exit') {
     return null;
   }
 
   const elements =
-    type === 'start:worker' ? (
+    type === 'start' ? (
       <>
         <Badge color="gray">{t('logs-start-thread', { thread: message.threadId })}</Badge>
         {message.allowedToFail === true && <Badge color="yellow">{t('generic.allowed-to-fail')}</Badge>}
@@ -42,7 +42,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
           <Badge color="yellow">{t('generic.allowed-to-fail-subcommands')}</Badge>
         )}
       </>
-    ) : type === 'start:command' ? (
+    ) : type === 'command:start' ? (
       <>
         <Text color="gray" bold>
           $ {message.parsedCommand}
@@ -62,7 +62,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
           </Text>
         )}
       </>
-    ) : type === 'exit:command' ? (
+    ) : type === 'command:exit' ? (
       <>
         {message.exitCodeCommand === 0 && (
           <Badge color={'green'}>{t('logs-exit-code-command', { code: message.exitCodeCommand })}</Badge>
@@ -77,7 +77,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
           {humanTimeDuration(message.timeMsCommand)}
         </Text>
       </>
-    ) : type === 'exit:commands' ? (
+    ) : type === 'commands:exit' ? (
       <>
         {message.exitCodeCommands !== undefined && message.exitCodeCommands !== 0 && (
           <Badge color={'red'}>{t('logs-exit-code-commands', { code: message.exitCodeCommands })}</Badge>
@@ -86,14 +86,14 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
           {humanTimeDuration(message.timeMsCommands)}
         </Text>
       </>
-    ) : type === 'resume:command' ? (
+    ) : type === 'resume' ? (
       <>
         <Badge color={statusColor['suspended']}>{t('logs-resume-command')}</Badge>
         <Text color="gray" dimColor>
           {humanTimeDuration(message.timeMsSuspended)}
         </Text>
       </>
-    ) : type === 'suspend:command' ? (
+    ) : type === 'suspend' ? (
       <Badge color={statusColor['suspended']}>{t('logs-suspend-command')}</Badge>
     ) : type === 'error' ? (
       <Badge color="red">
@@ -107,7 +107,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
           message: typeof message.reason === 'string' ? `: ${message.reason}` : '',
         })}
       </Badge>
-    ) : type === 'exit:worker' ? (
+    ) : type === 'exit' ? (
       <>
         <Badge color="gray">{t('logs-exit-code', { code: message.exitCode })}</Badge>
         <Text color="gray" dimColor>
@@ -120,7 +120,7 @@ export const RunJobLog = ({ log, showTimestamps }: RunJobLogProps) => {
 
   return (
     <Box gap={1}>
-      {timestampPrefix}
+      <Box flexShrink={0}>{timestampPrefix}</Box>
       {elements}
       {verboseInfo}
     </Box>

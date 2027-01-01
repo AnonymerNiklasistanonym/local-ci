@@ -1,7 +1,7 @@
 import { Spinner } from '@inkjs/ui';
 import { Scrollable } from '@oliveryasuna/ink-frame-scroll';
 import { Box, Text, useWindowSize } from 'ink';
-import { type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 
 interface DividerProps {
   width: number;
@@ -15,7 +15,7 @@ const Divider = ({ width, color = 'gray' }: DividerProps) => {
 
 interface TerminalWindowProps {
   /** The title being displayed on the top left */
-  title?: string;
+  title?: string | ReactElement | ReactElement[];
   /** ID before title to identify window */
   id?: string;
   /** Show in progress animation before title/id */

@@ -7,7 +7,7 @@ import { Worker } from 'worker_threads';
 import type { Logger } from 'pino';
 
 import type { WorkerContext, WorkerData } from './data.js';
-import type { WorkerMessage } from './messages.js';
+import type { WorkerMessage } from './messages/message.js';
 
 /** The worker path may be different when bundled */
 const workerPath = typeof __WORKER_PATH__ !== 'undefined' ? __WORKER_PATH__ : join(import.meta.dirname, 'worker.js');

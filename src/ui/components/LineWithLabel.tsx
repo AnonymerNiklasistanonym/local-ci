@@ -1,7 +1,7 @@
 import { Box, Text, useWindowSize } from 'ink';
 
 interface LineProps {
-  label: string;
+  label?: string;
   labelColor?: string;
   prefix?: string;
   prefixColor?: string;
@@ -14,7 +14,7 @@ export const LineWithLabel = ({ label, labelColor, prefix, prefixColor, suffix, 
 
   const prefixText = prefix ? `${prefix} ` : '';
   const suffixText = suffix ? ` ${suffix}` : '';
-  const labelText = `[${label}]`;
+  const labelText = label ? `[${label}]` : '';
   const remaining = columns - labelText.length - prefixText.length - suffixText.length;
 
   if (remaining <= 0) {

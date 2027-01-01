@@ -5,8 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { colors } from '#local-ci/ui/theme/index.js';
 import type { PipelineState } from '#local-ci/workers/states.js';
 
-import { Line } from './Line.js';
-
 interface ManualExitProps {
   exitCode: number;
   message: string;
@@ -17,8 +15,7 @@ export const ManualExit = ({ exitCode, message, pipelineState }: ManualExitProps
   const { t } = useTranslation();
 
   return (
-    <Box flexDirection="column">
-      <Line />
+    <Box flexDirection="column" paddingTop={1}>
       <Box flexDirection="row" columnGap={1}>
         <Badge color={'yellow'}>{message}</Badge>
         <Text>→</Text>
