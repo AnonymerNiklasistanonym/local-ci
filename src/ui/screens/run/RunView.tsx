@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
+import { name } from '#local-ci/core/info/index.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
 import { Line } from '#local-ci/ui/components/Line.js';
 import { LineWithLabel } from '#local-ci/ui/components/LineWithLabel.js';
@@ -42,6 +43,7 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
   const [terminalHeight, setTerminalHeight] = useState(fullscreen ? 0 : 2);
   const [interactiveState, setInteractiveState] = useState(interactive);
   const [showTerminalComponentMaximized, setShowTerminalComponentMaximized] = useState(false);
+  const [help, setHelp] = useState(false);
 
   const containerRef = useRef(null);
   const { height: containerHeight, hasMeasured } = useBoxMetrics(containerRef);
@@ -207,6 +209,11 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
         exitCode: 1,
       } satisfies CommandReturnValue);
     }
+
+    if (input === 'h') {
+      logger.debug(`User pressed ${input} to toggle help`);
+      setHelp((prev) => !prev);
+    }
     //#endregion
 
     //#region Active Job Keyboard Shortcuts
@@ -297,6 +304,11 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
     }
   }, [exitView, interactiveState, logger, pipelineState]);
 
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    setTerminalHeight((prev) => prev + (help ? -1 : 1));
+  }, [help]);
+
   return (
     <Box flexDirection="column">
       {/* Add this box purely to measure the height of this part of the view */}
@@ -318,14 +330,14 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
             {showInstructions && (
               <Box flexDirection="column">
                 <LineWithLabel
-                  prefix={preset}
+                  prefix={`${config.displayName}: ${preset}`}
                   prefixColor={'gray'}
-                  suffix={`${pkg.name} v${pkg.version}`}
+                  suffix={`${name} v${pkg.version} [h]`}
                   suffixColor={'gray'}
                   label={t(`message-pipeline-state.${pipelineState}`)}
                   labelColor={pipelineState ? statusColor[pipelineState] : undefined}
                 />
-                <Instructions interactive={interactiveState} pipelineState={pipelineState} />
+                {help && <Instructions interactive={interactiveState} pipelineState={pipelineState} />}
               </Box>
             )}
           </>
@@ -343,6 +355,7 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
           }
           showTimestamps={showTimestamps}
           showMaximized={showTerminalComponentMaximized}
+          showHelp={help}
         />
       )}
     </Box>

@@ -74,13 +74,13 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
                   const hasError = Boolean(result.error);
                   const failed = result.code !== 0 && !result.job.allowedToFail;
                   if (hasError || failed) {
-                    abortControllerRef.current.abort();
+                    abortControllerRef.current.abort(`Worker for job ${job.id} encountered an error`);
                   }
                   return result;
                 })
                 .catch((err) => {
                   logger.debug({ job: job.id }, 'Worker rejected, aborting stage');
-                  abortControllerRef.current.abort();
+                  abortControllerRef.current.abort(`Worker for job ${job.id} rejected`);
                   throw err;
                 }),
             );
@@ -189,13 +189,13 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
               const hasError = Boolean(result.error);
               const failed = result.code !== 0 && !result.job.allowedToFail;
               if (hasError || failed) {
-                abortControllerRef.current.abort();
+                abortControllerRef.current.abort(`Worker for job ${job.id} encountered an error`);
               }
               return result;
             })
             .catch((err) => {
               logger.debug({ job: job.id }, 'Worker rejected, aborting stage');
-              abortControllerRef.current.abort();
+              abortControllerRef.current.abort(`Worker for job ${job.id} rejected`);
               throw err;
             })
             .finally(() => {

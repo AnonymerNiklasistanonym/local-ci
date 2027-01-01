@@ -18,7 +18,6 @@ export const LineWithLabel = ({ label, labelColor, prefix, prefixColor, suffix, 
   const remaining = columns - labelText.length - prefixText.length - suffixText.length;
 
   if (remaining <= 0) {
-    // Not enough room for the label; fall back to a plain line
     return (
       <Box flexDirection="column">
         <Text dimColor>{'─'.repeat(columns)}</Text>

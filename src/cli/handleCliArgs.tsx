@@ -59,7 +59,7 @@ export const handleCliArgs = async (mode: Mode, options: CommandOptions) => {
       const ink = withFullScreen(<App {...options} mode={mode} logger={logger} logFilePrefix={logFilePrefix} />);
       await ink.start();
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      result = (await ink.instance.waitUntilExit()) as CommandReturnValue;
+      result = (await ink.waitUntilExit()) as CommandReturnValue;
     } else {
       const { waitUntilExit } = render(<App {...options} mode={mode} logger={logger} logFilePrefix={logFilePrefix} />);
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion

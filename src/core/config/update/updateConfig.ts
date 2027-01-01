@@ -25,7 +25,7 @@ export const updateConfig = ({ config, configFile, cliFilter, presetName }: Upda
   let indexStage = 1;
   return {
     ...config,
-    displayName: config.name ?? `<${(path.basename(configFile), '.json')}>`,
+    displayName: config.name ?? path.basename(configFile, '.json'),
     pipeline: {
       ...config.pipeline,
       internalStages: config.pipeline.stages

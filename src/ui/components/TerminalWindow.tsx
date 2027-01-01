@@ -33,6 +33,8 @@ interface TerminalWindowProps {
   /** The text (for example logs) to be rendered inside the window */
   children: ReactNode;
   showMaximized: boolean;
+  // TODO Measure instead!
+  showHelp: boolean;
 }
 
 export const TerminalWindow = ({
@@ -46,12 +48,13 @@ export const TerminalWindow = ({
   status,
   title,
   showMaximized,
+  showHelp,
 }: TerminalWindowProps) => {
   const { columns } = useWindowSize();
 
   const titleBar = (
     <Box justifyContent="space-between" flexShrink={0}>
-      <Box flexDirection="row" columnGap={2} flexShrink={0}>
+      <Box flexDirection="row" columnGap={2} paddingRight={1} flexShrink={0}>
         <Box flexDirection="row" columnGap={1} flexShrink={0}>
           {inProgress && <Spinner type="dots14" />}
           {id && (
@@ -63,7 +66,6 @@ export const TerminalWindow = ({
             {title}
           </Text>
         </Box>
-        {instructions}
       </Box>
       {((info && info.length > 0) || status) && (
         <Box flexDirection="row" columnGap={1} flexShrink={0}>
@@ -84,7 +86,7 @@ export const TerminalWindow = ({
   const divider = <Divider width={showMaximized ? columns : columns - 4} color={color} />;
   const content = (
     <Box flexDirection="column">
-      <Scrollable height={showMaximized ? height - 2 : height - 4} followTail isActive>
+      <Scrollable height={showMaximized ? height - 2 : height - 4 + (showHelp ? -1 : 1)} followTail isActive>
         {children}
       </Scrollable>
     </Box>
@@ -93,12 +95,14 @@ export const TerminalWindow = ({
   return showMaximized ? (
     <Box flexDirection="column" width={columns}>
       {titleBar}
+      <Box flexShrink={0}>{instructions}</Box>
       {divider}
       {content}
     </Box>
   ) : (
     <Box flexDirection="column" borderStyle="round" borderColor={color} width={columns} paddingX={1}>
       {titleBar}
+      <Box flexShrink={0}>{instructions}</Box>
       {divider}
       {content}
     </Box>

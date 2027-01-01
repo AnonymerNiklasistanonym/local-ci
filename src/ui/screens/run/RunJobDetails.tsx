@@ -16,6 +16,7 @@ interface RunJobDetailsProps {
   activeJob: JobState;
   showTimestamps: boolean;
   showMaximized: boolean;
+  showHelp: boolean;
 }
 
 export const RunJobDetails = ({
@@ -24,6 +25,7 @@ export const RunJobDetails = ({
   heightView,
   showTimestamps,
   showMaximized,
+  showHelp,
 }: RunJobDetailsProps) => {
   const { rows } = useWindowSize();
   return (
@@ -44,15 +46,18 @@ export const RunJobDetails = ({
             )
           }
           instructions={
-            <InstructionsTerminal
-              activeJobStatus={activeJob.status}
-              heightOffset={heightOffset}
-              showMaximized={showMaximized}
-            />
+            showHelp && (
+              <InstructionsTerminal
+                activeJobStatus={activeJob.status}
+                heightOffset={heightOffset}
+                showMaximized={showMaximized}
+              />
+            )
           }
           height={rows - heightView}
           inProgress={activeJob.status === 'running'}
           showMaximized={showMaximized}
+          showHelp={showHelp}
         >
           {activeJob.logs.map((log, i) => (
             <RunJobLog key={i} log={log} showTimestamps={showTimestamps} />

@@ -18,7 +18,8 @@ export const createJobStateInfo = (jobState: JobState, logs: boolean = false) =>
   }
 
   if (jobState.startDate) {
-    infos.push(`Started at: ${new Date(jobState.startDate).toISOString()}`); // "2026-12-30T13:23:45.123Z"
+    const timestamp = new Date(jobState.startDate).toISOString(); // "2026-12-30T13:23:45.123Z"
+    infos.push(logs ? `Started at: ${timestamp}` : timestamp);
   }
 
   return infos;

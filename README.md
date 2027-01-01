@@ -37,6 +37,7 @@ One of the reasons why this was created is that Powershell is horrible at runnin
 > - [ ] Update layout for more content (remove lines, toggle instructions?)
 > - [ ] Rework hook install, preset selection, beta/local selection, argument transfer, recognize existing previous installs
 > - [ ] Add option to generate example config and config schema
+> - [ ] Spawn all job states at the same time and decouple running workers from there to make e.g. rerunning jobs and state determination after they are finished possible (update stage state every time a worker finishes -> determine from there if next stage should be run)
 
 ```
 Usage: @anonymerniklasistanonym/local-ci [options] [mode]
