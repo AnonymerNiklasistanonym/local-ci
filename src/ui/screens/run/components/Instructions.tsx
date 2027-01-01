@@ -3,14 +3,11 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CommandOptions } from '#local-ci/cli/index.js';
-import { Line } from '#local-ci/ui/components/Line.js';
 import type { PipelineState } from '#local-ci/workers/states.js';
-import pkg from '#root/package.json' with { type: 'json' };
 
 interface InstructionsProps {
   interactive: CommandOptions['interactive'];
   pipelineState?: PipelineState;
-  presetName: string;
 }
 
 interface InteractiveToStringProps {
@@ -26,7 +23,7 @@ function InteractiveToString({ interactive }: InteractiveToStringProps) {
   return t(`message-pipeline-state.${interactive}`);
 }
 
-export function Instructions({ interactive, pipelineState, presetName }: InstructionsProps) {
+export function Instructions({ interactive, pipelineState }: InstructionsProps) {
   const { t } = useTranslation();
 
   const instructions = [
@@ -61,17 +58,11 @@ export function Instructions({ interactive, pipelineState, presetName }: Instruc
         p {pipelineState === 'running' ? t('instructions-toggle-pause') : t('instructions-toggle-resume')}
       </Text>
     ),
-    <Text key="version" dimColor>
-      [v{pkg.version} ({presetName})]
-    </Text>,
   ].filter((v): v is ReactElement => v !== undefined && v !== false);
 
   return (
-    <Box flexDirection="column">
-      <Line />
-      <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
-        {instructions}
-      </Box>
+    <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
+      {instructions}
     </Box>
   );
 }

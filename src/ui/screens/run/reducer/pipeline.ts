@@ -21,8 +21,8 @@ export const pipelineReducerInitialState: PipelineUiState = {
 
 export type PipelineReducerAction =
   | { type: 'error'; error: Error }
-  // TODO Implement
-  | { type: 'job/retry'; jobId: string; stageId: string }
+  | { type: 'job/retry'; jobId: string }
+  | { type: 'job/retry/finish' }
   | { type: 'job/update'; msg: WorkerMessage; job: InternalJob; logger: Logger }
   | { type: 'reset' }
   | { type: 'run/finish' }
@@ -63,17 +63,73 @@ export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerA
       };
 
     case 'job/retry': {
-      // TODO
-      const jobState = state.jobStates.find((j) => j.id === action.jobId);
-      if (!jobState) return state;
       return {
         ...state,
-        // reset just this job's runtime state, keep its id/name
         jobStates: state.jobStates.map((j) =>
           j.id === action.jobId
-            ? { ...j, logs: [], progress: 0, startDate: Date.now(), startTimeMs: performance.now(), status: 'created' }
+            ? {
+                ...j,
+                progress: 0,
+                startDate: Date.now(),
+                startTimeMs: performance.now(),
+                status: 'created',
+              }
             : j,
         ),
+        pipelineState: 'running',
+        stageStates: state.stageStates.map((s) =>
+          action.jobId.startsWith(s.id)
+            ? {
+                ...s,
+                progress:
+                  (state.jobStates.filter((j) => j.id.startsWith(s.id)).filter((j) => j.status !== 'success').length /
+                    state.jobStates.filter((j) => j.id.startsWith(s.id)).length) *
+                  100,
+                status: 'running',
+              }
+            : s,
+        ),
+      };
+    }
+
+    case 'job/retry/finish': {
+      // TODO Extract state determination
+      return {
+        ...state,
+        pipelineState: state.jobStates.every((r) => r.status === 'success')
+          ? 'success'
+          : state.jobStates.some((r) => r.status === 'error')
+            ? 'error'
+            : state.jobStates.some((r) => r.status === 'abort')
+              ? 'fail'
+              : state.jobStates.some((r) => r.status === 'warning')
+                ? 'warning'
+                : state.jobStates.some((r) => r.status === 'suspended')
+                  ? 'suspended'
+                  : state.jobStates.some((r) => r.status === 'running')
+                    ? 'running'
+                    : state.pipelineState,
+        stageStates: state.stageStates.map((s) => ({
+          ...s,
+          progress:
+            (state.jobStates.filter((j) => j.id.startsWith(s.id)).filter((j) => j.status !== 'success').length /
+              state.jobStates.filter((j) => j.id.startsWith(s.id)).length) *
+            100,
+          // TODO Extract state determination
+          status: state.jobStates.filter((j) => j.id.startsWith(s.id)).every((r) => r.status === 'success')
+            ? 'success'
+            : state.jobStates.filter((j) => j.id.startsWith(s.id)).some((r) => r.status === 'error')
+              ? 'error'
+              : state.jobStates.filter((j) => j.id.startsWith(s.id)).some((r) => r.status === 'abort')
+                ? 'abort'
+                : state.jobStates.filter((j) => j.id.startsWith(s.id)).some((r) => r.status === 'warning')
+                  ? 'warning'
+                  : state.jobStates.filter((j) => j.id.startsWith(s.id)).some((r) => r.status === 'suspended')
+                    ? 'suspended'
+                    : state.jobStates.filter((j) => j.id.startsWith(s.id)).some((r) => r.status === 'running')
+                      ? 'running'
+                      : s.status,
+        })),
       };
     }
 
@@ -100,11 +156,12 @@ export const pipelineReducer = (state: PipelineUiState, action: PipelineReducerA
     case 'run/resume':
       return { ...state, pipelineState: state.pipelineState === 'suspended' ? 'running' : state.pipelineState };
 
-    case 'run/finish':
+    case 'run/finish': {
       const notSuccessful = state.jobStates.some((r) => r.status !== 'success');
       const hasError = state.jobStates.some((r) => r.status === 'error');
       // TODO What about the other states?
       return { ...state, pipelineState: !notSuccessful ? 'success' : hasError ? 'error' : 'warning' };
+    }
 
     case 'stop':
       return { ...state, pipelineState: 'fail' };

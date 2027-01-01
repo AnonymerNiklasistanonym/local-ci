@@ -31,7 +31,8 @@ export const updateJobState = (jobState: JobState, msg: WorkerMessage, job: Inte
         status: 'error',
       };
     case 'start:worker':
-      return { ...jobState, logs: [msg.log], progress: 0, status: 'created' };
+      // Append logs in case its a new run
+      return { ...jobState, logs: [...jobState.logs, msg.log], progress: 0, status: 'created' };
     case 'start:command':
       return { ...jobState, logs: [...jobState.logs, msg.log], status: 'running' };
     case 'stdout':

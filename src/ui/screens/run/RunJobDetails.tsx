@@ -43,7 +43,13 @@ export const RunJobDetails = ({
               statusIcon[activeJob.status]
             )
           }
-          instructions={<InstructionsTerminal heightOffset={heightOffset} showMaximized={showMaximized} />}
+          instructions={
+            <InstructionsTerminal
+              activeJobStatus={activeJob.status}
+              heightOffset={heightOffset}
+              showMaximized={showMaximized}
+            />
+          }
           height={rows - heightView}
           inProgress={activeJob.status === 'running'}
           showMaximized={showMaximized}

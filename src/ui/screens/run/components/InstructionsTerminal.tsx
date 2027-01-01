@@ -2,12 +2,15 @@ import { Box, Text } from 'ink';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { WorkerStatus } from '#local-ci/workers/states.js';
+
 interface InstructionsProps {
+  activeJobStatus: WorkerStatus;
   heightOffset: number;
   showMaximized: boolean;
 }
 
-export function InstructionsTerminal({ heightOffset, showMaximized: maximized }: InstructionsProps) {
+export function InstructionsTerminal({ activeJobStatus, heightOffset, showMaximized: maximized }: InstructionsProps) {
   const { t } = useTranslation();
 
   const instructions = [
@@ -17,12 +20,11 @@ export function InstructionsTerminal({ heightOffset, showMaximized: maximized }:
     <Text key="copy-logs" dimColor>
       c {t('instructions-terminal-copy-logs')}
     </Text>,
-    // TODO Implement
-    //interactive && (
-    //  <Text key="restart-job" dimColor>
-    //    j {t('instructions-terminal-restart-job')} [TODO]
-    //  </Text>
-    //),
+    activeJobStatus !== 'running' && activeJobStatus !== 'suspended' && (
+      <Text key="restart-job" dimColor>
+        j {t('instructions-terminal-restart-job')}
+      </Text>
+    ),
     <Text key="logs-toggle-timestamp" dimColor>
       t {t('instructions-terminal-logs-toggle-timestamps')}
     </Text>,

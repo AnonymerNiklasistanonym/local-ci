@@ -21,6 +21,7 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
   const { columns } = useWindowSize();
   const [pipelineState, dispatchPipelineState] = useReducer(pipelineReducer, pipelineReducerInitialState);
   const stateRef = useRef(pipelineState);
+  const abortControllerRef = useRef(new AbortController());
 
   const dispatchPipelineStateNext = useCallback((action: PipelineReducerAction) => {
     const next = pipelineReducer(stateRef.current, action);
@@ -52,7 +53,6 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
           logger.debug({ stageJobs: stage.internalJobs }, 'Create a worker for each job');
 
           /** Abort the worker process before it has finished */
-          const abortController = new AbortController();
           const stagePromises: Promise<CreateWorkerJobResult>[] = [];
 
           for (const job of stage.internalJobs) {
@@ -60,7 +60,7 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
               job,
               (msg) => dispatchPipelineStateNext({ job, logger, msg, type: 'job/update' }),
               (createdWorker) => workersRef.current.push(createdWorker),
-              abortController.signal,
+              abortControllerRef.current.signal,
               // Remove some columns to fit into the terminal window
               columnsRef.current - 10,
               logger,
@@ -74,13 +74,13 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
                   const hasError = Boolean(result.error);
                   const failed = result.code !== 0 && !result.job.allowedToFail;
                   if (hasError || failed) {
-                    abortController.abort();
+                    abortControllerRef.current.abort();
                   }
                   return result;
                 })
                 .catch((err) => {
                   logger.debug({ job: job.id }, 'Worker rejected, aborting stage');
-                  abortController.abort();
+                  abortControllerRef.current.abort();
                   throw err;
                 }),
             );
@@ -102,13 +102,6 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
               logger.debug({ next }, 'Stop pipeline after encountering an error');
               return;
             }
-
-            // TODO How
-            //const failedJobs = results.filter((r) => r.code !== 0 && !r.job.allowedToFail);
-            //const errorJobs = results.filter((r) => r.error);
-            //if (failedJobs.length > 0 || errorJobs.length > 0) {
-            //  logger.debug({ errorJobs, failedJobs }, 'Some jobs failed or threw an error, stop pipeline');
-            //}
           } catch (err) {
             logger.debug({ err }, 'Some promises rejected');
             dispatchPipelineStateNext({
@@ -167,6 +160,50 @@ export function usePipeline({ shells, stages, logFilePrefix, logger }: UsePipeli
     pipelineState: pipelineState.pipelineState,
     progress,
     reset,
+    retryJob: (jobId: string) => {
+      const existingJob = pipelineState.jobStates.find((jobState) => jobState.id === jobId);
+      if (existingJob?.status === 'running' || existingJob?.status === 'suspended') return;
+
+      if (abortControllerRef.current.signal.aborted) {
+        abortControllerRef.current = new AbortController();
+      }
+      dispatchPipelineState({ jobId, type: 'job/retry' });
+
+      for (const stage of stages) {
+        for (const job of stage.internalJobs) {
+          if (job.id !== jobId) continue;
+          const worker = createWorkerJob(
+            job,
+            (msg) => dispatchPipelineStateNext({ job, logger, msg, type: 'job/update' }),
+            (createdWorker) => workersRef.current.push(createdWorker),
+            abortControllerRef.current.signal,
+            // Remove some columns to fit into the terminal window
+            columnsRef.current - 10,
+            logger,
+            logFilePrefix ? `${logFilePrefix}_worker_${job.id}.log` : undefined,
+          );
+          worker
+            .then((result) => {
+              logger.debug({ job: job.id, result }, 'Worker resolved');
+              // Send abort signal as soon as one job fails (and is not allowed to fail)
+              const hasError = Boolean(result.error);
+              const failed = result.code !== 0 && !result.job.allowedToFail;
+              if (hasError || failed) {
+                abortControllerRef.current.abort();
+              }
+              return result;
+            })
+            .catch((err) => {
+              logger.debug({ job: job.id }, 'Worker rejected, aborting stage');
+              abortControllerRef.current.abort();
+              throw err;
+            })
+            .finally(() => {
+              dispatchPipelineState({ type: 'job/retry/finish' });
+            });
+        }
+      }
+    },
     stageStates: pipelineState.stageStates,
     toggleSuspend: () => {
       if (pipelineState.pipelineState === 'suspended' || pipelineState.pipelineState === 'running') {

@@ -6,10 +6,12 @@ import { useTranslation } from 'react-i18next';
 import type { CommandReturnValue } from '#local-ci/cli/index.js';
 import type { GenericViewProps } from '#local-ci/ui/App.js';
 import { Line } from '#local-ci/ui/components/Line.js';
+import { LineWithLabel } from '#local-ci/ui/components/LineWithLabel.js';
 import { ManualExit } from '#local-ci/ui/components/ManualExit.js';
 import { statusColor } from '#local-ci/ui/constants/status.js';
 import { useSettingsStore } from '#local-ci/ui/stores/settings.js';
 import { progressBarTheme } from '#local-ci/ui/theme/index.js';
+import pkg from '#root/package.json' with { type: 'json' };
 
 import { Instructions } from './components/Instructions.js';
 import { copyLogs } from './helper/copyLogs.js';
@@ -26,7 +28,7 @@ interface RunViewProps extends GenericViewProps {
 export function RunView({ config, fullscreen, interactive, logFilePrefix, logger, timestamps, preset }: RunViewProps) {
   const { columns } = useWindowSize();
   const { t } = useTranslation();
-  const { jobStates, pipelineState, progress, stageStates, reset, toggleSuspend } = usePipeline({
+  const { jobStates, pipelineState, progress, stageStates, reset, retryJob, toggleSuspend } = usePipeline({
     logFilePrefix,
     logger,
     shells: (config.presets && preset in config.presets && config.presets[preset].shells) || undefined,
@@ -218,6 +220,11 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
       setShowTimestamps((prev) => !prev);
     }
 
+    if (activeJob && input === 'j') {
+      logger.debug(`User pressed ${input} to retry job`);
+      retryJob(activeJob.id);
+    }
+
     if ((activeJob && input === '+') || input === '-') {
       logger.debug(`User pressed ${input} to change the terminal component size`);
       setTerminalHeight((prev) => prev + (input === '-' ? 1 : -1));
@@ -309,7 +316,17 @@ export function RunView({ config, fullscreen, interactive, logFilePrefix, logger
 
             {/* Divider and instructions */}
             {showInstructions && (
-              <Instructions interactive={interactiveState} pipelineState={pipelineState} presetName={preset} />
+              <Box flexDirection="column">
+                <LineWithLabel
+                  prefix={preset}
+                  prefixColor={'gray'}
+                  suffix={`${pkg.name} v${pkg.version}`}
+                  suffixColor={'gray'}
+                  label={t(`message-pipeline-state.${pipelineState}`)}
+                  labelColor={pipelineState ? statusColor[pipelineState] : undefined}
+                />
+                <Instructions interactive={interactiveState} pipelineState={pipelineState} />
+              </Box>
             )}
           </>
         )}
